@@ -1,0 +1,2595 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <base target="_top">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no, viewport-fit=cover">
+  <title>Pocketbook — Smart Expense & Life Tracker</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css">
+
+  <style>
+    :root {
+      --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+      --accent: #10b981;
+      --accent-2: #6366f1;
+      --accent-hover: #059669;
+      --accent-soft: rgba(16, 185, 129, 0.14);
+      --indigo-soft: rgba(99, 102, 241, 0.14);
+      --warning: #f59e0b;
+      --danger: #ef4444;
+      --info: #0ea5e9;
+      --radius-sm: 10px;
+      --radius-md: 16px;
+      --radius-lg: 22px;
+      --sidebar-w: 256px;
+      --dock-h: 68px;
+      --transition: all 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    [data-theme="dark"] {
+      --bg: #070b14;
+      --bg-glow-1: rgba(16, 185, 129, 0.16);
+      --bg-glow-2: rgba(99, 102, 241, 0.15);
+      --surface: rgba(15, 23, 42, 0.78);
+      --surface-solid: #0f172a;
+      --surface-elevated: rgba(30, 41, 59, 0.85);
+      --surface-hover: rgba(51, 65, 85, 0.6);
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+      --border: rgba(148, 163, 184, 0.14);
+      --border-strong: rgba(148, 163, 184, 0.26);
+      --glass-header: rgba(7, 11, 20, 0.82);
+      --shadow-card: 0 8px 30px rgba(0, 0, 0, 0.35);
+      --shadow-hover: 0 14px 36px rgba(0, 0, 0, 0.45);
+      --dot-color: rgba(148, 163, 184, 0.11);
+      --input-bg: rgba(15, 23, 42, 0.92);
+      --badge-bg: rgba(16, 185, 129, 0.18);
+      --badge-text: #6ee7b7;
+    }
+
+    [data-theme="light"] {
+      --bg: #f1f5f9;
+      --bg-glow-1: rgba(16, 185, 129, 0.12);
+      --bg-glow-2: rgba(99, 102, 241, 0.11);
+      --surface: rgba(255, 255, 255, 0.88);
+      --surface-solid: #ffffff;
+      --surface-elevated: #f8fafc;
+      --surface-hover: #f1f5f9;
+      --text-main: #0f172a;
+      --text-muted: #64748b;
+      --border: rgba(15, 23, 42, 0.08);
+      --border-strong: rgba(15, 23, 42, 0.15);
+      --glass-header: rgba(248, 250, 252, 0.88);
+      --shadow-card: 0 4px 20px rgba(15, 23, 42, 0.06);
+      --shadow-hover: 0 12px 28px rgba(15, 23, 42, 0.11);
+      --dot-color: rgba(15, 23, 42, 0.06);
+      --input-bg: #ffffff;
+      --badge-bg: rgba(16, 185, 129, 0.12);
+      --badge-text: #047857;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { height: 100%; overflow-x: hidden; }
+
+    body {
+      font-family: var(--font-sans);
+      color: var(--text-main);
+      background-color: var(--bg);
+      background-image:
+        radial-gradient(ellipse 80% 50% at 12% 0%, var(--bg-glow-1), transparent 55%),
+        radial-gradient(ellipse 70% 50% at 88% 8%, var(--bg-glow-2), transparent 55%),
+        radial-gradient(var(--dot-color) 1px, transparent 1px);
+      background-size: 100% 100%, 100% 100%, 24px 24px;
+      background-attachment: fixed;
+      -webkit-font-smoothing: antialiased;
+      line-height: 1.48;
+      transition: background-color 0.25s ease, color 0.25s ease;
+    }
+
+    .font-mono { font-family: var(--font-mono); }
+
+    /* Interactive Ambient Canvas */
+    #bgScrollCanvas {
+      position: fixed; inset: 0; width: 100%; height: 100%;
+      pointer-events: none; z-index: 0;
+    }
+    .scroll-progress-bar {
+      position: fixed; top: 0; left: 0; height: 3px; width: 0%;
+      background: linear-gradient(90deg, var(--accent), var(--accent-2), #38bdf8);
+      z-index: 1200; transition: width 0.08s linear;
+    }
+
+    /* Lock Screen */
+    .lock-wrapper {
+      min-height: 100dvh; display: flex; align-items: center; justify-content: center;
+      padding: 20px; position: relative; z-index: 2;
+    }
+    .lock-card {
+      width: 100%; max-width: 420px;
+      background: var(--surface);
+      backdrop-filter: blur(22px); -webkit-backdrop-filter: blur(22px);
+      border: 1px solid var(--border-strong);
+      border-radius: 26px; padding: 34px 28px;
+      box-shadow: var(--shadow-hover);
+      animation: fadeUp 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .lock-shield {
+      width: 64px; height: 64px; border-radius: 20px;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      color: #fff; font-size: 1.7rem;
+      display: inline-flex; align-items: center; justify-content: center;
+      box-shadow: 0 12px 26px rgba(16, 185, 129, 0.32);
+      margin-bottom: 16px;
+    }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(14px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes shakeX {
+      0%, 100% { transform: translateX(0); }
+      20%, 60% { transform: translateX(-6px); }
+      40%, 80% { transform: translateX(6px); }
+    }
+    .shake-anim { animation: shakeX 0.35s ease; }
+
+    /* App Shell */
+    .app-shell {
+      display: flex; min-height: 100dvh; width: 100%;
+      position: relative; z-index: 2;
+    }
+
+    .pocket-sidebar {
+      width: var(--sidebar-w); flex-shrink: 0;
+      position: fixed; top: 0; bottom: 0; left: 0; z-index: 1030;
+      background: var(--glass-header);
+      backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+      border-right: 1px solid var(--border);
+      display: flex; flex-direction: column;
+      padding: 20px 14px;
+    }
+    .brand-row {
+      display: flex; align-items: center; gap: 11px; padding: 4px 8px 20px;
+      border-bottom: 1px solid var(--border); margin-bottom: 14px;
+    }
+    .brand-icon {
+      width: 38px; height: 38px; border-radius: 12px;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      color: #fff; display: flex; align-items: center; justify-content: center;
+      font-size: 1.1rem; box-shadow: 0 6px 16px rgba(16, 185, 129, 0.28);
+    }
+    .side-nav-list {
+      display: flex; flex-direction: column; gap: 4px; flex: 1; overflow-y: auto;
+    }
+    .side-nav-btn {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 10px 12px; border-radius: 12px;
+      color: var(--text-muted); font-weight: 600; font-size: 0.87rem;
+      border: 1px solid transparent; background: transparent;
+      cursor: pointer; transition: var(--transition); width: 100%; text-align: left;
+    }
+    .side-nav-btn:hover { background: var(--surface-hover); color: var(--text-main); }
+    .side-nav-btn.active {
+      background: var(--accent-soft); color: var(--accent);
+      border-color: rgba(16, 185, 129, 0.26);
+    }
+    .side-count {
+      font-size: 0.7rem; font-weight: 700; padding: 2px 8px;
+      border-radius: 50px; background: var(--surface-elevated);
+      color: var(--text-muted); border: 1px solid var(--border);
+    }
+    .side-nav-btn.active .side-count {
+      background: var(--accent); color: #fff; border-color: transparent;
+    }
+    .side-footer {
+      border-top: 1px solid var(--border); padding-top: 12px;
+      display: flex; flex-direction: column; gap: 8px;
+    }
+
+    /* Main Column */
+    .main-column {
+      flex: 1; margin-left: var(--sidebar-w);
+      min-width: 0; display: flex; flex-direction: column;
+      padding-bottom: 40px;
+    }
+
+    .pocket-topbar {
+      position: sticky; top: 0; z-index: 1020;
+      background: var(--glass-header);
+      backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
+      border-bottom: 1px solid var(--border);
+      padding: 12px clamp(14px, 3vw, 28px);
+    }
+    .topbar-inner {
+      max-width: 1240px; margin: 0 auto;
+      display: flex; align-items: center; gap: 12px;
+    }
+    .mobile-brand { display: none; align-items: center; gap: 8px; flex-shrink: 0; }
+
+    .search-hub { position: relative; flex: 1; max-width: 580px; }
+    .search-input-field {
+      width: 100%; height: 42px; padding: 0 76px 0 40px;
+      background: var(--input-bg); color: var(--text-main);
+      border: 1px solid var(--border-strong); border-radius: 13px;
+      font-size: 0.87rem; font-weight: 500; outline: none; transition: var(--transition);
+    }
+    .search-input-field:focus {
+      border-color: var(--accent); box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.16);
+    }
+    .search-ico-left {
+      position: absolute; left: 14px; top: 50%; transform: translateY(-50%);
+      color: var(--text-muted); pointer-events: none;
+    }
+    .search-right-tools {
+      position: absolute; right: 10px; top: 50%; transform: translateY(-50%);
+      display: flex; align-items: center; gap: 6px;
+    }
+    .kbd-pill {
+      font-size: 0.68rem; font-weight: 700; font-family: var(--font-mono);
+      padding: 2px 7px; border-radius: 6px;
+      background: var(--surface-elevated); border: 1px solid var(--border-strong);
+      color: var(--text-muted); cursor: pointer;
+    }
+
+    .topbar-actions { display: flex; align-items: center; gap: 8px; margin-left: auto; }
+    .icon-tool-btn {
+      height: 38px; padding: 0 12px; border-radius: 11px;
+      border: 1px solid var(--border-strong); background: var(--surface-solid);
+      color: var(--text-main); font-size: 0.82rem; font-weight: 600;
+      display: inline-flex; align-items: center; gap: 6px;
+      cursor: pointer; transition: var(--transition);
+    }
+    .icon-tool-btn:hover { background: var(--surface-hover); border-color: var(--accent); color: var(--accent); }
+    .icon-tool-btn.danger { color: #f87171; border-color: rgba(239, 68, 68, 0.28); }
+    .icon-tool-btn.danger:hover { background: rgba(239, 68, 68, 0.12); color: var(--danger); }
+
+    /* Workspace */
+    .workspace-container {
+      width: 100%; max-width: 1240px;
+      margin: 0 auto; padding: 20px clamp(14px, 3vw, 28px);
+    }
+    .section-hero {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+      gap: 12px; margin-bottom: 16px;
+    }
+    .section-title { font-size: 1.38rem; font-weight: 800; letter-spacing: -0.02em; margin: 0; }
+
+    /* KPI Bento Grid */
+    .kpi-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px;
+      margin-bottom: 18px;
+    }
+    .kpi-card {
+      background: var(--surface); backdrop-filter: blur(16px);
+      border: 1px solid var(--border); border-radius: 18px;
+      padding: 16px 18px; box-shadow: var(--shadow-card);
+      transition: var(--transition); position: relative; overflow: hidden;
+    }
+    .kpi-card:hover { transform: translateY(-2px); border-color: var(--border-strong); box-shadow: var(--shadow-hover); }
+    .kpi-icon {
+      width: 40px; height: 40px; border-radius: 12px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1.15rem; color: #fff; flex-shrink: 0;
+    }
+    .kpi-value { font-size: 1.45rem; font-weight: 800; letter-spacing: -0.02em; line-height: 1.15; }
+    .kpi-sub { font-size: 0.74rem; color: var(--text-muted); margin-top: 4px; }
+
+    /* Cards & Lists */
+    .vault-card {
+      background: var(--surface); backdrop-filter: blur(14px);
+      border: 1px solid var(--border); border-radius: var(--radius-md);
+      padding: 14px 16px; box-shadow: var(--shadow-card);
+      transition: var(--transition);
+    }
+    .vault-card:hover { transform: translateY(-2px); box-shadow: var(--shadow-hover); border-color: var(--border-strong); }
+
+    .cards-grid {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(310px, 1fr)); gap: 12px;
+    }
+
+    /* Analytics Bars */
+    .analytics-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(310px, 1fr)); gap: 14px;
+      margin-bottom: 18px;
+    }
+    .progress-track {
+      height: 8px; border-radius: 99px; background: var(--surface-elevated);
+      overflow: hidden; border: 1px solid var(--border);
+    }
+    .progress-fill { height: 100%; border-radius: 99px; transition: width 0.5s ease; }
+
+    /* Filter Chips & Toolbar */
+    .feed-toolbar {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+      gap: 10px; margin-bottom: 12px;
+    }
+    .cat-scroller {
+      display: flex; gap: 7px; overflow-x: auto; padding-bottom: 6px; margin-bottom: 14px; scrollbar-width: none;
+    }
+    .cat-scroller::-webkit-scrollbar { display: none; }
+    .cat-chip {
+      white-space: nowrap; font-size: 0.76rem; font-weight: 600;
+      padding: 6px 13px; border-radius: 50px;
+      background: var(--surface-solid); border: 1px solid var(--border-strong);
+      color: var(--text-muted); cursor: pointer; transition: var(--transition);
+    }
+    .cat-chip:hover { border-color: var(--accent); color: var(--accent); }
+    .cat-chip.active {
+      background: linear-gradient(135deg, var(--accent), #059669);
+      color: #fff; border-color: transparent;
+      box-shadow: 0 4px 12px rgba(16, 185, 129, 0.25);
+    }
+
+    /* Buttons & Badges */
+    .btn-nexus {
+      background: linear-gradient(135deg, var(--accent), #059669);
+      color: #fff; border: none; border-radius: 12px; font-weight: 700;
+      padding: 9px 18px; font-size: 0.86rem; cursor: pointer;
+      transition: var(--transition); box-shadow: 0 6px 16px rgba(16, 185, 129, 0.25);
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    }
+    .btn-nexus:hover { transform: translateY(-1px); filter: brightness(1.06); color: #fff; }
+    .btn-nexus-indigo {
+      background: linear-gradient(135deg, var(--accent-2), #4f46e5);
+      box-shadow: 0 6px 16px rgba(99, 102, 241, 0.25);
+    }
+    .btn-card-act {
+      border: 1px solid var(--border-strong); background: var(--surface-elevated);
+      color: var(--text-muted); border-radius: 8px; padding: 4px 10px;
+      font-size: 0.74rem; font-weight: 600;
+      display: inline-flex; align-items: center; gap: 4px;
+      cursor: pointer; text-decoration: none; transition: var(--transition);
+    }
+    .btn-card-act:hover { background: var(--accent-soft); color: var(--accent); border-color: rgba(16, 185, 129, 0.35); }
+    .btn-card-act.danger:hover { background: rgba(239, 68, 68, 0.14); color: var(--danger); border-color: rgba(239, 68, 68, 0.35); }
+    .btn-feed-tool {
+      background: var(--surface-solid); border: 1px solid var(--border-strong);
+      color: var(--text-muted); border-radius: 10px;
+      font-size: 0.76rem; font-weight: 600; padding: 6px 11px;
+      display: inline-flex; align-items: center; gap: 5px;
+      cursor: pointer; transition: var(--transition);
+    }
+    .btn-feed-tool:hover, .btn-feed-tool.active { background: var(--accent-soft); color: var(--accent); border-color: var(--accent); }
+
+    .badge-tag {
+      font-size: 0.67rem; font-weight: 700; padding: 3px 8px; border-radius: 6px;
+      background: var(--badge-bg); color: var(--badge-text);
+    }
+    .badge-indigo {
+      background: var(--indigo-soft); color: #a5b4fc;
+    }
+    [data-theme="light"] .badge-indigo { color: #4338ca; }
+
+    /* Table styling */
+    .pocket-table { width: 100%; border-collapse: separate; border-spacing: 0 6px; }
+    .pocket-table th {
+      font-size: 0.71rem; text-transform: uppercase; letter-spacing: 0.05em;
+      color: var(--text-muted); padding: 6px 12px; font-weight: 700;
+    }
+    .pocket-table tbody tr {
+      background: var(--surface); box-shadow: var(--shadow-card); transition: var(--transition);
+    }
+    .pocket-table tbody tr:hover { background: var(--surface-hover); }
+    .pocket-table td {
+      padding: 11px 12px; font-size: 0.82rem; border-top: 1px solid var(--border); border-bottom: 1px solid var(--border);
+      vertical-align: middle;
+    }
+    .pocket-table td:first-child { border-left: 1px solid var(--border); border-radius: 12px 0 0 12px; }
+    .pocket-table td:last-child { border-right: 1px solid var(--border); border-radius: 0 12px 12px 0; }
+
+    /* Habits Heatmap */
+    .habit-heatmap {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(38px, 1fr)); gap: 6px;
+    }
+    .habit-day-cell {
+      border-radius: 10px; padding: 6px 4px; text-align: center; cursor: pointer;
+      border: 1px solid var(--border); background: var(--surface-elevated);
+      transition: var(--transition); font-size: 0.7rem;
+    }
+    .habit-day-cell:hover { transform: scale(1.06); border-color: var(--accent); }
+    .habit-day-cell.clean { background: rgba(16, 185, 129, 0.16); border-color: rgba(16, 185, 129, 0.35); }
+    .habit-day-cell.warn { background: rgba(245, 158, 11, 0.16); border-color: rgba(245, 158, 11, 0.35); }
+
+    /* Mobile Dock & FAB */
+    .mobile-bottom-dock {
+      display: none; position: fixed; bottom: 0; left: 0; right: 0; height: var(--dock-h);
+      background: var(--glass-header);
+      backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+      border-top: 1px solid var(--border); z-index: 1040;
+      padding-bottom: env(safe-area-inset-bottom);
+    }
+    .dock-tab {
+      flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center;
+      color: var(--text-muted); text-decoration: none; font-size: 0.66rem; font-weight: 600;
+      background: transparent; border: none; padding: 4px 0;
+    }
+    .dock-tab i { font-size: 1.15rem; margin-bottom: 2px; }
+    .dock-tab.active { color: var(--accent); }
+
+    .mobile-fab {
+      display: none; position: fixed; bottom: calc(var(--dock-h) + 14px); right: 16px;
+      background: linear-gradient(135deg, var(--accent), #059669); color: #fff;
+      border: none; border-radius: 50px; padding: 11px 18px;
+      font-weight: 700; font-size: 0.84rem;
+      box-shadow: 0 10px 24px rgba(16, 185, 129, 0.42); z-index: 1035;
+      align-items: center; gap: 6px;
+    }
+
+    /* Modals & Inputs */
+    .modal-content {
+      background: var(--surface-solid); color: var(--text-main);
+      border: 1px solid var(--border-strong); border-radius: 20px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.5);
+    }
+    .modal-header, .modal-footer { border-color: var(--border); }
+    .form-control, .form-select {
+      background: var(--surface-elevated); color: var(--text-main);
+      border: 1px solid var(--border-strong); border-radius: 10px;
+    }
+    .form-control:focus, .form-select:focus {
+      background: var(--surface-elevated); color: var(--text-main);
+      border-color: var(--accent); box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.18);
+    }
+    .form-label { font-size: 0.76rem; font-weight: 600; color: var(--text-muted); }
+    .text-muted { color: var(--text-muted) !important; }
+    [data-theme="dark"] .btn-close { filter: invert(1) grayscale(100%) brightness(200%); }
+
+    /* Toast */
+    .toast-stack {
+      position: fixed; bottom: 24px; right: 24px; z-index: 2000;
+      display: flex; flex-direction: column; gap: 8px; pointer-events: none;
+    }
+    .pocket-toast {
+      background: var(--surface-solid); color: var(--text-main);
+      border: 1px solid var(--border-strong); border-left: 4px solid var(--accent);
+      padding: 10px 16px; border-radius: 12px; font-size: 0.82rem; font-weight: 600;
+      box-shadow: var(--shadow-hover); display: flex; align-items: center; gap: 8px;
+    }
+    .pocket-toast.error { border-left-color: var(--danger); }
+
+    @media (max-width: 991.98px) {
+      .pocket-sidebar { display: none; }
+      .main-column { margin-left: 0; padding-bottom: calc(var(--dock-h) + 84px); }
+      .mobile-brand { display: flex; }
+      .desktop-only-btn { display: none !important; }
+      .mobile-bottom-dock { display: flex; }
+      .mobile-fab { display: inline-flex; }
+      .toast-stack { bottom: calc(var(--dock-h) + 74px); right: 14px; left: 14px; }
+    }
+    @media (max-width: 575.98px) {
+      .hide-sm { display: none; }
+      .kbd-pill { display: none; }
+      .cards-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+<div class="scroll-progress-bar" id="scrollProgressBar"></div>
+<canvas id="bgScrollCanvas"></canvas>
+<div class="toast-stack" id="toastStack"></div>
+
+<!-- ================= LOCK SCREEN ================= -->
+<div id="lockScreen" class="lock-wrapper">
+  <div class="lock-card text-center" id="lockCard">
+    <div class="lock-shield"><i class="bi bi-wallet2"></i></div>
+    <h4 class="fw-bold mb-1">Pocketbook</h4>
+    <p class="text-muted small mb-4">Smart expense ledger, Splitwise dues, ICICI cash &amp; habit tracker</p>
+
+    <div id="demoBadge" class="alert alert-info py-2 px-3 small text-start mb-3 d-none" style="border-radius:12px; font-size:0.75rem;">
+      <i class="bi bi-stars me-1"></i><b>Demo Mode:</b> Sample financial &amp; habit data loaded.
+    </div>
+
+    <!-- Face ID / Touch ID Biometric Quick Unlock -->
+    <div id="biometricUnlockBox" class="d-none mb-3">
+      <button id="bioUnlockBtn" type="button" class="btn-nexus w-100 py-2 fs-6" onclick="unlockWithBiometric()">
+        <i class="bi bi-fingerprint fs-5"></i>
+        <span>Unlock with Face ID / Fingerprint</span>
+      </button>
+      <div class="text-muted mt-1" id="bioDeviceLabel" style="font-size:0.72rem;"></div>
+      <div class="d-flex align-items-center gap-2 my-3">
+        <div class="flex-grow-1 border-top" style="border-color:var(--border) !important;"></div>
+        <span class="text-muted" style="font-size:0.68rem; letter-spacing:0.06em;">OR MASTER KEY</span>
+        <div class="flex-grow-1 border-top" style="border-color:var(--border) !important;"></div>
+      </div>
+    </div>
+
+    <div class="mb-3 text-start">
+      <label class="form-label mb-1">Master Key</label>
+      <div class="input-group">
+        <input type="password" id="masterKeyInput" class="form-control py-2 fw-semibold" placeholder="Enter master key" autocomplete="current-password" onkeyup="if(event.key==='Enter') unlockVault()">
+        <button class="btn btn-outline-secondary" type="button" onclick="toggleLockKeyEye()" style="border-radius:0 10px 10px 0; border-color:var(--border-strong); color:var(--text-muted);">
+          <i id="lockKeyEye" class="bi bi-eye"></i>
+        </button>
+      </div>
+    </div>
+
+    <button id="unlockBtn" class="btn-nexus btn-nexus-indigo w-100 py-2 fs-6" onclick="unlockVault()">
+      <i class="bi bi-unlock-fill"></i> Unlock Pocketbook
+    </button>
+    <div id="lockError" class="text-danger small mt-3 fw-semibold" style="display:none;"></div>
+
+    <div class="d-flex justify-content-center gap-2 mt-3">
+      <button class="btn-card-act" onclick="toggleTheme()"><i class="bi bi-circle-half"></i> Theme</button>
+      <button class="btn-card-act" onclick="enterDemoMode()"><i class="bi bi-play-circle"></i> Try Demo</button>
+    </div>
+  </div>
+</div>
+
+<!-- ================= MAIN APP SHELL ================= -->
+<div id="mainVaultApp" class="app-shell" style="display:none;">
+
+  <!-- Desktop Sidebar -->
+  <aside class="pocket-sidebar">
+    <div class="brand-row">
+      <div class="brand-icon"><i class="bi bi-wallet2"></i></div>
+      <div>
+        <div class="fw-bold" style="font-size:0.98rem; line-height:1.1;">Pocketbook</div>
+        <div class="text-muted" style="font-size:0.7rem;">Finance &amp; Habits Hub</div>
+      </div>
+    </div>
+
+    <div class="side-nav-list">
+      <button class="side-nav-btn active" id="sideNavOverview" onclick="navigateTab('overview')">
+        <span class="d-flex align-items-center gap-2"><i class="bi bi-grid-1x2-fill"></i> Dashboard</span>
+      </button>
+      <button class="side-nav-btn" id="sideNavExpenses" onclick="navigateTab('expenses')">
+        <span class="d-flex align-items-center gap-2"><i class="bi bi-receipt-cutoff"></i> Expenses</span>
+        <span class="side-count" id="countExpenses">0</span>
+      </button>
+      <button class="side-nav-btn" id="sideNavDues" onclick="navigateTab('dues')">
+        <span class="d-flex align-items-center gap-2"><i class="bi bi-people-fill"></i> Split &amp; Dues</span>
+        <span class="side-count" id="countDues">0</span>
+      </button>
+      <button class="side-nav-btn" id="sideNavIcici" onclick="navigateTab('icici')">
+        <span class="d-flex align-items-center gap-2"><i class="bi bi-bank"></i> ICICI Cash</span>
+        <span class="side-count" id="countIcici">0</span>
+      </button>
+      <button class="side-nav-btn" id="sideNavHabits" onclick="navigateTab('habits')">
+        <span class="d-flex align-items-center gap-2"><i class="bi bi-calendar2-heart"></i> Habits</span>
+        <span class="side-count" id="countHabits">0</span>
+      </button>
+      <button class="side-nav-btn" id="sideNavExtras" onclick="navigateTab('extras')">
+        <span class="d-flex align-items-center gap-2"><i class="bi bi-piggy-bank-fill"></i> Received &amp; Saved</span>
+        <span class="side-count" id="countExtras">0</span>
+      </button>
+
+      <div class="mt-3 pt-3 border-top" style="border-color:var(--border) !important;">
+        <button class="side-nav-btn" onclick="openCommandPalette()">
+          <span class="d-flex align-items-center gap-2"><i class="bi bi-search"></i> Quick Find</span>
+          <span class="kbd-pill">⌘K</span>
+        </button>
+        <button class="side-nav-btn" onclick="openSecurityModal()">
+          <span class="d-flex align-items-center gap-2"><i class="bi bi-fingerprint"></i> Face ID / Security</span>
+        </button>
+        <button class="side-nav-btn" onclick="exportCurrentCSV()">
+          <span class="d-flex align-items-center gap-2"><i class="bi bi-filetype-csv"></i> Export CSV</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="side-footer">
+      <button class="btn-nexus w-100" onclick="openContextModal()">
+        <i class="bi bi-plus-lg"></i> <span id="sideAddLabel">Add Expense</span>
+      </button>
+      <div class="d-flex gap-2">
+        <button class="btn-card-act flex-grow-1 justify-content-center py-2" onclick="toggleTheme()">
+          <i id="themeIconSide" class="bi bi-sun-fill"></i> Theme
+        </button>
+        <button class="btn-card-act danger flex-grow-1 justify-content-center py-2" onclick="lockVault()">
+          <i class="bi bi-box-arrow-right"></i> Lock
+        </button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Main Workspace -->
+  <div class="main-column">
+    <header class="pocket-topbar">
+      <div class="topbar-inner">
+        <div class="mobile-brand">
+          <div class="brand-icon" style="width:34px; height:34px; border-radius:10px; font-size:1rem;"><i class="bi bi-wallet2"></i></div>
+        </div>
+
+        <div class="search-hub">
+          <i class="bi bi-search search-ico-left"></i>
+          <input type="text" id="masterSearchInput" class="search-input-field"
+                 placeholder="Search expenses, recipients, categories, habits..."
+                 oninput="handleSearchInput(this.value)" autocomplete="off">
+          <div class="search-right-tools">
+            <i class="bi bi-x-circle-fill text-muted" id="searchClearBtn" style="display:none; cursor:pointer;" onclick="clearSearch()"></i>
+            <span class="kbd-pill" onclick="openCommandPalette()">⌘K</span>
+          </div>
+        </div>
+
+        <div class="topbar-actions">
+          <button class="icon-tool-btn desktop-only-btn" onclick="syncAllData()">
+            <i class="bi bi-arrow-clockwise"></i><span class="hide-sm">Sync</span>
+          </button>
+          <button class="icon-tool-btn d-lg-none" onclick="openCommandPalette()" title="Search"><i class="bi bi-search"></i></button>
+          <button class="icon-tool-btn d-lg-none" onclick="openSecurityModal()" title="Face ID / Security"><i class="bi bi-fingerprint"></i></button>
+          <button class="icon-tool-btn d-lg-none" onclick="toggleTheme()" title="Theme"><i class="bi bi-circle-half"></i></button>
+          <button class="icon-tool-btn danger d-lg-none" onclick="lockVault()" title="Lock"><i class="bi bi-box-arrow-right"></i></button>
+        </div>
+      </div>
+    </header>
+
+    <main class="workspace-container">
+      <!-- One-tap Biometrics Enroll Prompt Banner -->
+      <div id="biometricEnrollBanner" class="d-none mb-3 p-3 rounded-4 d-flex flex-wrap align-items-center justify-content-between gap-2" style="background:linear-gradient(135deg, rgba(16,185,129,0.12), rgba(99,102,241,0.12)); border:1px solid rgba(16,185,129,0.32);">
+        <div class="d-flex align-items-center gap-2 min-w-0">
+          <div class="d-inline-flex align-items-center justify-content-center rounded-3 text-success" style="width:36px; height:36px; background:rgba(16,185,129,0.16); flex-shrink:0;">
+            <i class="bi bi-fingerprint fs-5"></i>
+          </div>
+          <div class="min-w-0">
+            <div class="fw-bold small">Skip typing Master Key next time?</div>
+            <div class="text-muted" style="font-size:0.72rem;">Enable Face ID / Touch ID / Fingerprint on this device for 1-tap unlock.</div>
+          </div>
+        </div>
+        <div class="d-flex align-items-center gap-2 flex-shrink-0">
+          <button type="button" class="btn-nexus btn-sm" id="bioBannerEnrollBtn" onclick="enableBiometricUnlock()" style="padding:6px 12px; font-size:0.76rem;">
+            <i class="bi bi-fingerprint"></i> Enable Biometrics
+          </button>
+          <button type="button" class="btn-card-act" onclick="dismissBiometricBanner()" title="Dismiss"><i class="bi bi-x-lg"></i></button>
+        </div>
+      </div>
+
+      <div class="section-hero">
+        <div>
+          <h1 class="section-title" id="appTitle">Dashboard</h1>
+          <div class="text-muted small" id="sectionSubtitle">Monthly spend, Splitwise dues, benefits &amp; insights</div>
+        </div>
+        <div class="d-flex align-items-center gap-2 flex-wrap">
+          <button class="btn-feed-tool d-none" id="btnBatchAdd" onclick="openBatchExpenseModal()">
+            <i class="bi bi-list-check text-primary"></i> Batch Add
+          </button>
+          <button class="btn-feed-tool desktop-only-btn" onclick="openContextModal()">
+            <i class="bi bi-plus-circle text-success"></i> <span id="heroAddLabel">Add Expense</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- TAB 1: DASHBOARD / OVERVIEW -->
+      <section id="overviewSection">
+        <div id="overviewKpis" class="kpi-grid"></div>
+        <div id="overviewCharts" class="analytics-grid"></div>
+        <div class="d-flex align-items-center justify-content-between mb-2">
+          <h6 class="fw-bold mb-0"><i class="bi bi-clock-history text-success me-2"></i>Recent Expenses</h6>
+          <button class="btn-card-act" onclick="navigateTab('expenses')">View all <i class="bi bi-arrow-right"></i></button>
+        </div>
+        <div id="overviewRecentList" class="cards-grid"></div>
+      </section>
+
+      <!-- TAB 2: EXPENSES LEDGER -->
+      <section id="expensesSection" style="display:none;">
+        <div class="feed-toolbar">
+          <div class="d-flex align-items-center gap-2 flex-wrap">
+            <span class="badge-tag" id="expCountBadge">0 expenses</span>
+            <select id="expMonthFilter" class="form-select form-select-sm" style="width:auto;" onchange="renderExpensesTab()">
+              <option value="ALL">All Months</option>
+            </select>
+            <select id="expForFilter" class="form-select form-select-sm" style="width:auto;" onchange="renderExpensesTab()">
+              <option value="ALL">All Types</option>
+              <option value="Myself">Myself</option>
+              <option value="Splitwise">Splitwise</option>
+              <option value="Friend / Other">Pending / Others</option>
+              <option value="WASTE">Waste Expenses</option>
+            </select>
+          </div>
+          <div class="d-flex align-items-center gap-2">
+            <button class="btn-feed-tool active" id="expViewCardsBtn" onclick="setExpenseView('cards')"><i class="bi bi-grid"></i> Cards</button>
+            <button class="btn-feed-tool" id="expViewTableBtn" onclick="setExpenseView('table')"><i class="bi bi-table"></i> Table</button>
+          </div>
+        </div>
+        <div class="cat-scroller" id="expCatScroller"></div>
+        <div id="expensesContainer"></div>
+      </section>
+
+      <!-- TAB 3: SPLITWISE & PENDING DUES -->
+      <section id="duesSection" style="display:none;">
+        <div id="duesSummaryRow" class="kpi-grid"></div>
+        <div id="duesContainer"></div>
+      </section>
+
+      <!-- TAB 4: ICICI CASH WITHDRAWALS -->
+      <section id="iciciSection" style="display:none;">
+        <div id="iciciSummaryRow" class="kpi-grid"></div>
+        <div id="iciciContainer" class="cards-grid"></div>
+      </section>
+
+      <!-- TAB 5: HABITS & MOOD TRACKER -->
+      <section id="habitsSection" style="display:none;">
+        <div class="analytics-grid">
+          <div class="vault-card">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+              <h6 class="fw-bold mb-0"><i class="bi bi-journal-check text-success me-2"></i>Daily Habit Log</h6>
+              <input type="date" id="habitDateInput" class="form-control form-control-sm" style="width:auto;" onchange="loadHabitFormForDate(this.value)">
+            </div>
+
+            <div class="row g-3 mb-3">
+              <div class="col-6">
+                <label class="form-label mb-1">Masturbation Count</label>
+                <div class="input-group input-group-sm">
+                  <button class="btn btn-outline-secondary" type="button" onclick="stepHabitField('habitMastInput', -1)">-</button>
+                  <input type="number" id="habitMastInput" class="form-control text-center fw-bold" min="0" value="0">
+                  <button class="btn btn-outline-secondary" type="button" onclick="stepHabitField('habitMastInput', 1)">+</button>
+                </div>
+              </div>
+              <div class="col-6">
+                <label class="form-label mb-1">Watched Count</label>
+                <div class="input-group input-group-sm">
+                  <button class="btn btn-outline-secondary" type="button" onclick="stepHabitField('habitWatchInput', -1)">-</button>
+                  <input type="number" id="habitWatchInput" class="form-control text-center fw-bold" min="0" value="0">
+                  <button class="btn btn-outline-secondary" type="button" onclick="stepHabitField('habitWatchInput', 1)">+</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="row g-3 mb-3">
+              <div class="col-6">
+                <label class="form-label mb-1">Read Today?</label>
+                <select id="habitReadInput" class="form-select form-select-sm">
+                  <option value="">-- Select --</option>
+                  <option value="Yes">Yes</option>
+                  <option value="No">No</option>
+                </select>
+              </div>
+              <div class="col-6">
+                <label class="form-label mb-1">Happy Today?</label>
+                <select id="habitHappyInput" class="form-select form-select-sm">
+                  <option value="">-- Select --</option>
+                  <option value="Yes">Yes</option>
+                  <option value="No">No</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="mb-3">
+              <label class="form-label mb-1">Feeling / Journal Note</label>
+              <textarea id="habitFeelingInput" class="form-control form-control-sm" rows="2" maxlength="500" placeholder="How did today feel?"></textarea>
+            </div>
+
+            <button class="btn-nexus w-100" id="saveHabitBtn" onclick="saveHabitAction()">
+              <i class="bi bi-check2-circle"></i> Save Habit Entry
+            </button>
+          </div>
+
+          <div class="vault-card">
+            <h6 class="fw-bold mb-2"><i class="bi bi-fire text-warning me-2"></i>Insights &amp; Recent Days</h6>
+            <div id="habitStatsGrid" class="row g-2 mb-3"></div>
+            <div class="text-muted small mb-2">Tap any day below to load or edit it:</div>
+            <div id="habitHeatmap" class="habit-heatmap"></div>
+          </div>
+        </div>
+        <h6 class="fw-bold mb-2">Habit History</h6>
+        <div id="habitHistoryList" class="cards-grid"></div>
+      </section>
+
+      <!-- TAB 6: RECEIVED & SAVED -->
+      <section id="extrasSection" style="display:none;">
+        <div id="extrasKpiGrid" class="kpi-grid"></div>
+        <div class="analytics-grid">
+          <div>
+            <div class="d-flex justify-content-between align-items-center mb-2">
+              <h6 class="fw-bold mb-0"><i class="bi bi-gift-fill text-info me-2"></i>Received Spends (Others Paid For Me)</h6>
+              <button class="btn-card-act" onclick="openReceivedModal()"><i class="bi bi-plus-lg"></i> Add</button>
+            </div>
+            <div id="receivedList" class="d-flex flex-column gap-2"></div>
+          </div>
+          <div>
+            <div class="d-flex justify-content-between align-items-center mb-2">
+              <h6 class="fw-bold mb-0"><i class="bi bi-piggy-bank-fill text-success me-2"></i>Money Saved (Skipped Impulse Buys)</h6>
+              <button class="btn-card-act" onclick="openSavedModal()"><i class="bi bi-plus-lg"></i> Add</button>
+            </div>
+            <div id="savedList" class="d-flex flex-column gap-2"></div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Mobile Bottom Navigation Dock -->
+  <nav class="mobile-bottom-dock">
+    <button class="dock-tab active" id="dockOverview" onclick="navigateTab('overview')"><i class="bi bi-grid-1x2-fill"></i><span>Home</span></button>
+    <button class="dock-tab" id="dockExpenses" onclick="navigateTab('expenses')"><i class="bi bi-receipt-cutoff"></i><span>Expenses</span></button>
+    <button class="dock-tab" id="dockDues" onclick="navigateTab('dues')"><i class="bi bi-people-fill"></i><span>Dues</span></button>
+    <button class="dock-tab" id="dockIcici" onclick="navigateTab('icici')"><i class="bi bi-bank"></i><span>ICICI</span></button>
+    <button class="dock-tab" id="dockHabits" onclick="navigateTab('habits')"><i class="bi bi-calendar2-heart"></i><span>Habits</span></button>
+    <button class="dock-tab" id="dockExtras" onclick="navigateTab('extras')"><i class="bi bi-piggy-bank-fill"></i><span>Saved</span></button>
+  </nav>
+
+  <button class="mobile-fab" onclick="openContextModal()">
+    <i class="bi bi-plus-lg"></i> <span id="fabText">Add</span>
+  </button>
+</div>
+
+<!-- ================= MODALS ================= -->
+
+<!-- SAVE / EDIT EXPENSE MODAL -->
+<div class="modal fade" id="expenseModal" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered modal-lg">
+    <div class="modal-content p-3">
+      <div class="modal-header border-0 pb-1">
+        <h6 class="modal-title fw-bold" id="expModalTitle"><i class="bi bi-receipt me-2 text-success"></i>Add Expense</h6>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <input type="hidden" id="expEditRow" value="">
+        <div class="row g-2 mb-2">
+          <div class="col-sm-4">
+            <label class="form-label mb-1">Date</label>
+            <input type="date" id="expDate" class="form-control form-control-sm">
+          </div>
+          <div class="col-sm-4">
+            <label class="form-label mb-1">Category</label>
+            <select id="expCategory" class="form-select form-select-sm">
+              <option value="Food">Food</option>
+              <option value="Travel">Travel</option>
+              <option value="Shopping">Shopping</option>
+              <option value="Bills & Utilities">Bills &amp; Utilities</option>
+              <option value="Groceries">Groceries</option>
+              <option value="Entertainment">Entertainment</option>
+              <option value="Health">Health</option>
+              <option value="Subscriptions">Subscriptions</option>
+              <option value="Transfer">Transfer</option>
+              <option value="Other">Other</option>
+            </select>
+          </div>
+          <div class="col-sm-4">
+            <label class="form-label mb-1">Paid With</label>
+            <input type="text" id="expPaidWith" class="form-control form-control-sm" list="paidWithList" value="UPI">
+            <datalist id="paidWithList">
+              <option value="UPI"><option value="Credit Card"><option value="Debit Card"><option value="Cash"><option value="NetBanking">
+            </datalist>
+          </div>
+        </div>
+
+        <div class="row g-2 mb-2">
+          <div class="col-sm-7">
+            <label class="form-label mb-1">Description</label>
+            <input type="text" id="expDesc" class="form-control form-control-sm" placeholder="What was this for?">
+          </div>
+          <div class="col-sm-5">
+            <label class="form-label mb-1">Platform / Store</label>
+            <input type="text" id="expPlatform" class="form-control form-control-sm" placeholder="e.g. Amazon, Swiggy, Offline">
+          </div>
+        </div>
+
+        <div class="row g-2 mb-2">
+          <div class="col-sm-4">
+            <label class="form-label mb-1">Expense For</label>
+            <select id="expFor" class="form-select form-select-sm" onchange="onExpenseForChange()">
+              <option value="Myself">Myself</option>
+              <option value="Splitwise">Splitwise</option>
+              <option value="Friend">Friend / Family (Due)</option>
+              <option value="Gifted">Gifted (No Due)</option>
+            </select>
+          </div>
+          <div class="col-sm-4">
+            <label class="form-label mb-1">Recipient / Friend</label>
+            <input type="text" id="expRecipient" class="form-control form-control-sm" placeholder="Myself or friend's name">
+          </div>
+          <div class="col-sm-4">
+            <label class="form-label mb-1">Status</label>
+            <select id="expSettledStatus" class="form-select form-select-sm">
+              <option value="Settled">Settled</option>
+              <option value="Pending">Pending</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="row g-2 mb-2">
+          <div class="col-6 col-sm-3">
+            <label class="form-label mb-1" id="lblActualPrice">Actual Price (₹)</label>
+            <input type="number" step="any" id="expActualPrice" class="form-control form-control-sm" oninput="autoCalcSplit()">
+          </div>
+          <div class="col-6 col-sm-3">
+            <label class="form-label mb-1" id="lblAskedPrice">My Portion / Asked (₹)</label>
+            <input type="number" step="any" id="expAskedPrice" class="form-control form-control-sm" oninput="autoCalcSplit()">
+          </div>
+          <div class="col-6 col-sm-3">
+            <label class="form-label mb-1">Expense / Due Amt (₹)</label>
+            <input type="number" step="any" id="expAmount" class="form-control form-control-sm fw-bold">
+          </div>
+          <div class="col-6 col-sm-3">
+            <label class="form-label mb-1">Benefit / Cashback (₹)</label>
+            <input type="number" step="any" id="expBenefit" class="form-control form-control-sm" value="0">
+          </div>
+        </div>
+
+        <div class="d-flex align-items-center justify-content-between mt-3 pt-2 border-top" style="border-color:var(--border) !important;">
+          <div class="form-check form-switch">
+            <input class="form-check-input" type="checkbox" id="expWaste">
+            <label class="form-check-label small fw-semibold text-warning" for="expWaste">Mark as Waste / Avoidable Expense</label>
+          </div>
+          <button class="btn-nexus" id="saveExpBtn" onclick="saveExpenseAction()"><i class="bi bi-check2"></i> Save Expense</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- BATCH ADD EXPENSES MODAL -->
+<div class="modal fade" id="batchExpenseModal" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered modal-lg modal-dialog-scrollable">
+    <div class="modal-content p-3">
+      <div class="modal-header border-0 pb-1">
+        <h6 class="modal-title fw-bold"><i class="bi bi-list-check me-2 text-primary"></i>Batch Add Expenses</h6>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <div id="batchRows" class="d-flex flex-column gap-2 mb-2"></div>
+        <button type="button" class="btn-card-act" onclick="addBatchRow()"><i class="bi bi-plus-lg"></i> Add Row</button>
+      </div>
+      <div class="modal-footer border-0">
+        <button class="btn-nexus w-100" id="saveBatchBtn" onclick="saveBatchAction()"><i class="bi bi-cloud-upload"></i> Save All Expenses</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ICICI WITHDRAWAL MODAL -->
+<div class="modal fade" id="iciciModal" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content p-3">
+      <div class="modal-header border-0 pb-1">
+        <h6 class="modal-title fw-bold" id="iciciModalTitle"><i class="bi bi-bank me-2 text-warning"></i>ICICI Withdrawal</h6>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <input type="hidden" id="iciciEditRow" value="">
+        <div class="row g-2 mb-2">
+          <div class="col-6">
+            <label class="form-label mb-1">Date</label>
+            <input type="date" id="iciciDate" class="form-control form-control-sm">
+          </div>
+          <div class="col-6">
+            <label class="form-label mb-1">Amount (₹)</label>
+            <input type="number" step="any" id="iciciAmount" class="form-control form-control-sm fw-bold">
+          </div>
+        </div>
+        <div class="row g-2 mb-2">
+          <div class="col-7">
+            <label class="form-label mb-1">Purpose / Description</label>
+            <input type="text" id="iciciPurpose" class="form-control form-control-sm" value="Cash Withdrawal">
+          </div>
+          <div class="col-5">
+            <label class="form-label mb-1">Mode / Channel</label>
+            <select id="iciciMode" class="form-select form-select-sm">
+              <option value="ATM">ATM</option>
+              <option value="Branch">Branch</option>
+              <option value="Self-Cheque">Self-Cheque</option>
+              <option value="CDM">CDM</option>
+              <option value="Other">Other</option>
+            </select>
+          </div>
+        </div>
+        <div class="mb-3">
+          <label class="form-label mb-1">Notes</label>
+          <textarea id="iciciNotes" class="form-control form-control-sm" rows="2"></textarea>
+        </div>
+        <button class="btn-nexus w-100" id="saveIciciBtn" onclick="saveIciciAction()">Save Withdrawal</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- RECEIVED SPEND MODAL -->
+<div class="modal fade" id="receivedModal" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content p-3">
+      <div class="modal-header border-0 pb-1">
+        <h6 class="modal-title fw-bold"><i class="bi bi-gift me-2 text-info"></i>Received Spend</h6>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <input type="hidden" id="recEditRow" value="">
+        <div class="row g-2 mb-2">
+          <div class="col-6">
+            <label class="form-label mb-1">Date</label>
+            <input type="date" id="recDate" class="form-control form-control-sm">
+          </div>
+          <div class="col-6">
+            <label class="form-label mb-1">Amount (₹)</label>
+            <input type="number" step="any" id="recAmount" class="form-control form-control-sm fw-bold">
+          </div>
+        </div>
+        <div class="mb-2">
+          <label class="form-label mb-1">Spent By (Person)</label>
+          <input type="text" id="recPerson" class="form-control form-control-sm" placeholder="Who spent on you?">
+        </div>
+        <div class="mb-2">
+          <label class="form-label mb-1">What For</label>
+          <input type="text" id="recDesc" class="form-control form-control-sm" placeholder="Lunch, coffee, cab...">
+        </div>
+        <div class="mb-3">
+          <label class="form-label mb-1">Notes</label>
+          <textarea id="recNotes" class="form-control form-control-sm" rows="2"></textarea>
+        </div>
+        <button class="btn-nexus w-100" id="saveRecBtn" onclick="saveReceivedAction()">Save Received Entry</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- SAVED MONEY MODAL -->
+<div class="modal fade" id="savedModal" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content p-3">
+      <div class="modal-header border-0 pb-1">
+        <h6 class="modal-title fw-bold"><i class="bi bi-piggy-bank me-2 text-success"></i>Money Saved (Skipped Purchase)</h6>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <input type="hidden" id="savEditRow" value="">
+        <div class="row g-2 mb-2">
+          <div class="col-6">
+            <label class="form-label mb-1">Date</label>
+            <input type="date" id="savDate" class="form-control form-control-sm">
+          </div>
+          <div class="col-6">
+            <label class="form-label mb-1">Amount Saved (₹)</label>
+            <input type="number" step="any" id="savAmount" class="form-control form-control-sm fw-bold">
+          </div>
+        </div>
+        <div class="mb-2">
+          <label class="form-label mb-1">Wanted to Buy</label>
+          <input type="text" id="savItem" class="form-control form-control-sm" placeholder="e.g. Ordered Pizza, Sneakers">
+        </div>
+        <div class="mb-3">
+          <label class="form-label mb-1">Notes</label>
+          <textarea id="savNotes" class="form-control form-control-sm" rows="2"></textarea>
+        </div>
+        <button class="btn-nexus w-100" id="saveSavBtn" onclick="saveSavedAction()">Save Entry</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- SECURITY & BIOMETRIC DEVICES MODAL -->
+<div class="modal fade" id="securityModal" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content p-3">
+      <div class="modal-header border-0 pb-1">
+        <div>
+          <div class="small text-success fw-bold">SECURITY</div>
+          <h6 class="modal-title fw-bold">Face ID / Touch ID &amp; Sessions</h6>
+        </div>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <div class="d-flex align-items-center justify-content-between mb-2">
+          <div>
+            <div class="small fw-bold"><i class="bi bi-fingerprint text-success me-1"></i>Biometric Passkey Devices</div>
+            <div class="text-muted" style="font-size:0.7rem;">Uses hardware WebAuthn signatures (no Master Key stored locally).</div>
+          </div>
+          <button type="button" class="btn-nexus btn-sm d-none" id="secEnrollBioBtn" onclick="enableBiometricUnlock()" style="padding:5px 10px; font-size:0.72rem;">
+            <i class="bi bi-plus-lg"></i> Add This Device
+          </button>
+        </div>
+        <div id="biometricDevicesList" class="small text-muted mb-3"></div>
+        <button type="button" class="btn-card-act danger" onclick="revokeAllSessionsAction()"><i class="bi bi-shield-x"></i> Log out all active sessions</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- COMMAND PALETTE MODAL -->
+<div class="modal fade" id="commandPaletteModal" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered modal-lg">
+    <div class="modal-content overflow-hidden">
+      <div class="p-3 border-bottom" style="border-color:var(--border) !important;">
+        <div class="d-flex align-items-center gap-2">
+          <i class="bi bi-search text-success fs-5"></i>
+          <input type="text" id="cmdPaletteInput" class="form-control border-0 shadow-none bg-transparent fs-6"
+                 placeholder="Search expenses, dues, ICICI, habits, received &amp; saved..." oninput="renderCommandResults(this.value)">
+          <span class="kbd-pill" data-bs-dismiss="modal">ESC</span>
+        </div>
+      </div>
+      <div id="cmdPaletteResults" style="max-height:380px; overflow-y:auto;"></div>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+  const GAS_API_URL = "https://script.google.com/macros/s/AKfycbxNMp9stP9ECbMZJYdagTlTrxuU-92hVCWQwQ7-Vbuu8tExVYLKKZEMXKP-OBaF0vZO/exec";
+  const HAS_NATIVE_GAS = (typeof google !== 'undefined' && google.script && google.script.run);
+
+  function createRemoteRunner(successCb, failureCb) {
+    return new Proxy({}, {
+      get(_, prop) {
+        if (prop === 'withSuccessHandler') return fn => createRemoteRunner(fn, failureCb);
+        if (prop === 'withFailureHandler') return fn => createRemoteRunner(successCb, fn);
+        return function(...args) {
+          fetch(GAS_API_URL, {
+            method: 'POST',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify({ fn: String(prop), args })
+          })
+          .then(res => res.text())
+          .then(txt => {
+            let parsed;
+            try { parsed = JSON.parse(txt); } catch (e) {
+              throw new Error('Apps Script returned HTML instead of JSON. Deploy updated Code.gs (with doPost) as a New version.');
+            }
+            if (parsed && parsed.__gasError) throw new Error(parsed.__gasError);
+            if (successCb) successCb(parsed);
+          })
+          .catch(err => {
+            if (failureCb) failureCb(err);
+            else showToast(err.message || 'Backend error', 'bi-exclamation-triangle-fill', true);
+          });
+        };
+      }
+    });
+  }
+
+  if (!HAS_NATIVE_GAS && GAS_API_URL) {
+    window.google = { script: { run: createRemoteRunner(null, null) } };
+  }
+
+  let IS_GAS = HAS_NATIVE_GAS || Boolean(GAS_API_URL);
+  const BIO_STORAGE_KEY = 'pocketbook_biometric_device';
+  const SESSION_STORAGE_KEY = 'pocketbook_session_token';
+
+  let activeKey = "";
+  let currentTab = 'overview';
+  let expenseView = 'cards';
+  let selectedExpCategory = 'All';
+  let searchQuery = '';
+  let idleLockTimer = null;
+
+  let dashData = {
+    expenses: [], pendingDues: [],
+    currentMonthSpent: 0, currentMonthSpentOnMe: 0, currentMonthBenefits: 0,
+    lastMonthSpent: 0, lastMonthBenefits: 0, lastMonthLabel: 'Last Month'
+  };
+  let iciciRows = [];
+  let habitRows = [];
+  let extrasData = { received: [], saved: [] };
+
+  let expenseModal, batchExpenseModal, iciciModal, receivedModal, savedModal, securityModal, commandPaletteModal;
+
+  const DEMO_DATA = {
+    dash: {
+      currentMonthSpent: 18450,
+      currentMonthSpentOnMe: 12950,
+      currentMonthBenefits: 740,
+      lastMonthSpent: 21200,
+      lastMonthBenefits: 610,
+      lastMonthLabel: 'Nov 2026',
+      expenses: [
+        { rowIndex: 2, date: todayISO(), description: 'Dinner with Team', category: 'Food', platformType: 'Swiggy', paidWith: 'Credit Card', expenseFor: 'Splitwise', recipient: 'Rahul, Aman', actualPrice: 3200, askedPrice: 1200, expenseAmount: 2000, benefitEarned: 160, wasteExpense: false, settledStatus: 'Pending', currency: 'INR' },
+        { rowIndex: 3, date: todayISO(), description: 'Metro Smart Card Recharge', category: 'Travel', platformType: 'Paytm', paidWith: 'UPI', expenseFor: 'Myself', recipient: 'Myself', actualPrice: 800, askedPrice: 800, expenseAmount: 800, benefitEarned: 20, wasteExpense: false, settledStatus: 'Settled', currency: 'INR' },
+        { rowIndex: 4, date: offsetDateISO(-2), description: 'Late-night Fries & Shake', category: 'Food', platformType: 'Zomato', paidWith: 'UPI', expenseFor: 'Myself', recipient: 'Myself', actualPrice: 490, askedPrice: 490, expenseAmount: 490, benefitEarned: 0, wasteExpense: true, settledStatus: 'Settled', currency: 'INR' },
+        { rowIndex: 5, date: offsetDateISO(-5), description: 'Amazon Prime Renewal', category: 'Subscriptions', platformType: 'Amazon', paidWith: 'Credit Card', expenseFor: 'Friend', recipient: 'Rohit', actualPrice: 1499, askedPrice: 0, expenseAmount: 1499, benefitEarned: 75, wasteExpense: false, settledStatus: 'Pending', currency: 'INR' },
+        { rowIndex: 6, date: offsetDateISO(-8), description: 'Jio Fiber Monthly Bill', category: 'Bills & Utilities', platformType: 'MyJio', paidWith: 'UPI', expenseFor: 'Myself', recipient: 'Myself', actualPrice: 1178, askedPrice: 1178, expenseAmount: 1178, benefitEarned: 50, wasteExpense: false, settledStatus: 'Settled', currency: 'INR' }
+      ],
+      pendingDues: []
+    },
+    icici: [
+      { rowIndex: 2, date: offsetDateISO(-3), purpose: 'Cash Withdrawal for Home', amount: 5000, mode: 'ATM', notes: 'Station Road ATM' },
+      { rowIndex: 3, date: offsetDateISO(-12), purpose: 'Cab & Cash Buffer', amount: 2500, mode: 'ATM', notes: '' }
+    ],
+    habits: [
+      { date: todayISO(), masturbation: 0, watched: 0, read: 'Yes', happy: 'Yes', feeling: 'Focused & productive morning!' },
+      { date: offsetDateISO(-1), masturbation: 0, watched: 0, read: 'Yes', happy: 'Yes', feeling: 'Finished reading chapter 4.' },
+      { date: offsetDateISO(-2), masturbation: 1, watched: 1, read: 'No', happy: 'No', feeling: 'Tired after late work.' }
+    ],
+    extras: {
+      received: [
+        { rowIndex: 2, date: offsetDateISO(-1), person: 'Senior (Ankit)', description: 'Team coffee treat', amount: 340, notes: 'Starbucks' }
+      ],
+      saved: [
+        { rowIndex: 2, date: todayISO(), item: 'Skipped mechanical keyboard impulse buy', amount: 3499, notes: 'Already have one working fine' }
+      ]
+    }
+  };
+  DEMO_DATA.dash.pendingDues = DEMO_DATA.dash.expenses.filter(e => e.expenseFor !== 'Myself' && e.expenseAmount > 0 && e.settledStatus !== 'Settled');
+
+  function todayISO() { return new Date().toISOString().slice(0, 10); }
+  function offsetDateISO(deltaDays) {
+    const d = new Date();
+    d.setDate(d.getDate() + deltaDays);
+    return d.toISOString().slice(0, 10);
+  }
+  function fmtINR(n) {
+    const num = Number(n) || 0;
+    return '₹' + num.toLocaleString('en-IN', { maximumFractionDigits: 2 });
+  }
+  function escapeHtml(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+  }
+  function escapeAttr(s) { return escapeHtml(s); }
+
+  function showToast(msg, icon = 'bi-check-circle-fill', isError = false) {
+    const stack = document.getElementById('toastStack');
+    const el = document.createElement('div');
+    el.className = 'pocket-toast' + (isError ? ' error' : '');
+    el.innerHTML = `<i class="bi ${icon} ${isError ? 'text-danger' : 'text-success'}"></i><span>${escapeHtml(msg)}</span>`;
+    stack.appendChild(el);
+    setTimeout(() => { el.style.opacity = '0'; el.style.transform = 'translateY(6px)'; el.style.transition = '0.25s'; setTimeout(() => el.remove(), 260); }, 2800);
+  }
+
+  window.onload = function() {
+    applySavedTheme();
+    expenseModal = new bootstrap.Modal(document.getElementById('expenseModal'));
+    batchExpenseModal = new bootstrap.Modal(document.getElementById('batchExpenseModal'));
+    iciciModal = new bootstrap.Modal(document.getElementById('iciciModal'));
+    receivedModal = new bootstrap.Modal(document.getElementById('receivedModal'));
+    savedModal = new bootstrap.Modal(document.getElementById('savedModal'));
+    securityModal = new bootstrap.Modal(document.getElementById('securityModal'));
+    commandPaletteModal = new bootstrap.Modal(document.getElementById('commandPaletteModal'));
+
+    document.getElementById('commandPaletteModal').addEventListener('shown.bs.modal', () => {
+      const inp = document.getElementById('cmdPaletteInput');
+      inp.value = '';
+      inp.focus();
+      renderCommandResults('');
+    });
+
+    if (!IS_GAS) document.getElementById('demoBadge').classList.remove('d-none');
+    initBackgroundFX();
+    renderBiometricLockUI();
+    tryAutoRestoreSession();
+    initIdleAutoLock();
+  };
+
+  document.addEventListener('keydown', e => {
+    if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+      if (document.getElementById('mainVaultApp').style.display !== 'none') {
+        e.preventDefault();
+        openCommandPalette();
+      }
+    }
+  });
+
+  function applySavedTheme() {
+    const saved = localStorage.getItem('pocketbook_theme') || 'dark';
+    document.documentElement.setAttribute('data-theme', saved);
+    const ico = document.getElementById('themeIconSide');
+    if (ico) ico.className = saved === 'dark' ? 'bi bi-sun-fill' : 'bi bi-moon-stars-fill';
+  }
+  function toggleTheme() {
+    const next = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+    document.documentElement.setAttribute('data-theme', next);
+    localStorage.setItem('pocketbook_theme', next);
+    applySavedTheme();
+  }
+  function toggleLockKeyEye() {
+    const inp = document.getElementById('masterKeyInput');
+    const eye = document.getElementById('lockKeyEye');
+    if (inp.type === 'password') { inp.type = 'text'; eye.className = 'bi bi-eye-slash'; }
+    else { inp.type = 'password'; eye.className = 'bi bi-eye'; }
+  }
+
+  // ================= WEBAUTHN BIOMETRIC AUTH =================
+  function bufToBase64Url(buf) {
+    const bytes = new Uint8Array(buf);
+    let bin = '';
+    for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+    return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  }
+  function base64UrlToBuf(b64u) {
+    let s = String(b64u || '').replace(/-/g, '+').replace(/_/g, '/');
+    while (s.length % 4) s += '=';
+    const bin = atob(s);
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    return bytes.buffer;
+  }
+  function bufToHex(bytes) {
+    return Array.from(bytes).map(b => b.toString(16).padStart(2, '0')).join('');
+  }
+  function detectFriendlyDeviceName() {
+    const ua = navigator.userAgent || '';
+    let os = 'Device';
+    if (/iPhone/i.test(ua)) os = 'iPhone';
+    else if (/iPad/i.test(ua)) os = 'iPad';
+    else if (/Android/i.test(ua)) os = 'Android';
+    else if (/Macintosh|Mac OS X/i.test(ua)) os = 'Mac';
+    else if (/Windows/i.test(ua)) os = 'Windows PC';
+    else if (/Linux/i.test(ua)) os = 'Linux';
+    let br = 'Browser';
+    if (/Edg\//i.test(ua)) br = 'Edge';
+    else if (/Chrome\//i.test(ua)) br = 'Chrome';
+    else if (/Safari\//i.test(ua)) br = 'Safari';
+    else if (/Firefox\//i.test(ua)) br = 'Firefox';
+    return `${os} · ${br}`;
+  }
+  function getSavedBiometricDevice() {
+    try {
+      const p = JSON.parse(localStorage.getItem(BIO_STORAGE_KEY) || 'null');
+      if (p && p.deviceId && p.credentialId && p.rpId === window.location.hostname) return p;
+      return null;
+    } catch (e) { return null; }
+  }
+  function canUseBiometrics() {
+    return Boolean(IS_GAS && window.PublicKeyCredential && navigator.credentials && window.isSecureContext);
+  }
+  function renderBiometricLockUI() {
+    const box = document.getElementById('biometricUnlockBox');
+    const lbl = document.getElementById('bioDeviceLabel');
+    if (!box) return;
+    const saved = getSavedBiometricDevice();
+    if (saved && canUseBiometrics()) {
+      box.classList.remove('d-none');
+      lbl.innerHTML = `<i class="bi bi-check-circle-fill text-success me-1"></i>Enrolled: <b>${escapeHtml(saved.deviceName || 'This device')}</b>`;
+    } else {
+      box.classList.add('d-none');
+    }
+  }
+  function updateBiometricEnrollBanner() {
+    const banner = document.getElementById('biometricEnrollBanner');
+    if (!banner) return;
+    const dismissed = sessionStorage.getItem('pocketbook_bio_dismissed') === '1';
+    const show = canUseBiometrics() && !getSavedBiometricDevice() && !dismissed;
+    banner.classList.toggle('d-none', !show);
+  }
+  function dismissBiometricBanner() {
+    sessionStorage.setItem('pocketbook_bio_dismissed', '1');
+    document.getElementById('biometricEnrollBanner').classList.add('d-none');
+  }
+  function extractP256FromCreateResponse(cred) {
+    const resp = cred.response;
+    if (typeof resp.getPublicKey === 'function') {
+      const spki = resp.getPublicKey();
+      if (spki) {
+        const bytes = new Uint8Array(spki);
+        if (bytes.length >= 65 && bytes[bytes.length - 65] === 0x04) {
+          const pub65 = bytes.slice(bytes.length - 65);
+          return { pubX: bufToHex(pub65.slice(1, 33)), pubY: bufToHex(pub65.slice(33, 65)) };
+        }
+      }
+    }
+    if (resp.attestationObject) {
+      const att = new Uint8Array(resp.attestationObject);
+      for (let i = 0; i < att.length - 70; i++) {
+        if (att[i] === 0x21 && att[i + 1] === 0x58 && att[i + 2] === 0x20 &&
+            att[i + 35] === 0x22 && att[i + 36] === 0x58 && att[i + 37] === 0x20) {
+          return { pubX: bufToHex(att.slice(i + 3, i + 35)), pubY: bufToHex(att.slice(i + 38, i + 70)) };
+        }
+      }
+    }
+    return null;
+  }
+
+  async function enableBiometricUnlock() {
+    if (!canUseBiometrics()) {
+      showToast('Biometric passkeys require HTTPS (open the GitHub Pages URL).', 'bi-exclamation-triangle', true);
+      return;
+    }
+    const deviceName = (prompt('Name this trusted device:', detectFriendlyDeviceName()) || '').trim();
+    if (!deviceName) return;
+
+    const btnBanner = document.getElementById('bioBannerEnrollBtn');
+    const btnSec = document.getElementById('secEnrollBioBtn');
+    if (btnBanner) { btnBanner.disabled = true; btnBanner.innerText = 'Waiting for biometric...'; }
+    if (btnSec) { btnSec.disabled = true; }
+
+    try {
+      const challenge = new Uint8Array(32); crypto.getRandomValues(challenge);
+      const userId = new Uint8Array(16); crypto.getRandomValues(userId);
+      const rpId = window.location.hostname;
+
+      const cred = await navigator.credentials.create({
+        publicKey: {
+          challenge,
+          rp: { name: 'Pocketbook Tracker', id: rpId },
+          user: { id: userId, name: 'saurav@pocketbook', displayName: 'Saurav Patel' },
+          pubKeyCredParams: [{ type: 'public-key', alg: -7 }],
+          authenticatorSelection: { authenticatorAttachment: 'platform', userVerification: 'required', residentKey: 'preferred' },
+          timeout: 60000
+        }
+      });
+
+      const pub = extractP256FromCreateResponse(cred);
+      if (!pub) throw new Error('Could not read P-256 public key.');
+      const credentialId = bufToBase64Url(cred.rawId);
+
+      google.script.run.withSuccessHandler(res => {
+        if (btnBanner) { btnBanner.disabled = false; btnBanner.innerHTML = '<i class="bi bi-fingerprint"></i> Enable Biometrics'; }
+        if (btnSec) { btnSec.disabled = false; }
+        if (res && res.success) {
+          localStorage.setItem(BIO_STORAGE_KEY, JSON.stringify({ deviceId: res.deviceId, credentialId, deviceName: res.deviceName || deviceName, rpId }));
+          updateBiometricEnrollBanner();
+          renderBiometricLockUI();
+          if (document.getElementById('securityModal').classList.contains('show')) loadBiometricDevicesUI();
+          showToast(`Biometric unlock enabled for ${res.deviceName || deviceName}!`, 'bi-fingerprint');
+        } else {
+          showToast((res && res.error) || 'Failed to register device', 'bi-x-circle', true);
+        }
+      }).withFailureHandler(err => {
+        if (btnBanner) { btnBanner.disabled = false; btnBanner.innerHTML = '<i class="bi bi-fingerprint"></i> Enable Biometrics'; }
+        if (btnSec) { btnSec.disabled = false; }
+        showToast(err.message || 'Enrollment failed', 'bi-x-circle', true);
+      }).registerBiometricDevice({ key: activeKey, deviceName, credentialId, pubX: pub.pubX, pubY: pub.pubY, rpId });
+    } catch (err) {
+      if (btnBanner) { btnBanner.disabled = false; btnBanner.innerHTML = '<i class="bi bi-fingerprint"></i> Enable Biometrics'; }
+      if (btnSec) { btnSec.disabled = false; }
+      if (err && err.name !== 'NotAllowedError') showToast(err.message || 'Biometric setup cancelled', 'bi-exclamation-triangle', true);
+    }
+  }
+
+  function unlockWithBiometric() {
+    const saved = getSavedBiometricDevice();
+    const err = document.getElementById('lockError');
+    const btn = document.getElementById('bioUnlockBtn');
+    const card = document.getElementById('lockCard');
+    err.style.display = 'none';
+    if (!saved || !canUseBiometrics()) { renderBiometricLockUI(); return; }
+
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Checking device...';
+    google.script.run.withSuccessHandler(async chRes => {
+      if (!chRes || !chRes.success) {
+        btn.disabled = false;
+        btn.innerHTML = '<i class="bi bi-fingerprint fs-5"></i><span>Unlock with Face ID / Fingerprint</span>';
+        if (chRes && chRes.unknownDevice) { localStorage.removeItem(BIO_STORAGE_KEY); renderBiometricLockUI(); }
+        err.innerText = (chRes && chRes.error) || 'Biometric challenge failed.';
+        err.style.display = 'block';
+        return;
+      }
+      try {
+        btn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Waiting for Face ID / Fingerprint...';
+        const assertion = await navigator.credentials.get({
+          publicKey: {
+            challenge: base64UrlToBuf(chRes.challenge),
+            rpId: chRes.rpId || saved.rpId,
+            allowCredentials: [{ id: base64UrlToBuf(saved.credentialId), type: 'public-key' }],
+            userVerification: 'required',
+            timeout: 60000
+          }
+        });
+        btn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Verifying...';
+        google.script.run.withSuccessHandler(res => {
+          btn.disabled = false;
+          btn.innerHTML = '<i class="bi bi-fingerprint fs-5"></i><span>Unlock with Face ID / Fingerprint</span>';
+          if (res && res.authorized) {
+            activeKey = res.sessionToken;
+            sessionStorage.setItem(SESSION_STORAGE_KEY, activeKey);
+            onVaultUnlocked();
+          } else {
+            if (res && res.unknownDevice) { localStorage.removeItem(BIO_STORAGE_KEY); renderBiometricLockUI(); }
+            err.innerText = (res && res.error) || 'Biometric verification failed.';
+            err.style.display = 'block';
+            card.classList.remove('shake-anim'); void card.offsetWidth; card.classList.add('shake-anim');
+          }
+        }).withFailureHandler(e => {
+          btn.disabled = false;
+          btn.innerHTML = '<i class="bi bi-fingerprint fs-5"></i><span>Unlock with Face ID / Fingerprint</span>';
+          err.innerText = e.message || 'Verification failed.';
+          err.style.display = 'block';
+        }).verifyBiometricLogin({
+          deviceId: saved.deviceId,
+          credentialId: saved.credentialId,
+          clientDataJSON: bufToBase64Url(assertion.response.clientDataJSON),
+          authenticatorData: bufToBase64Url(assertion.response.authenticatorData),
+          signature: bufToBase64Url(assertion.response.signature)
+        });
+      } catch (bioErr) {
+        btn.disabled = false;
+        btn.innerHTML = '<i class="bi bi-fingerprint fs-5"></i><span>Unlock with Face ID / Fingerprint</span>';
+        if (bioErr && bioErr.name !== 'NotAllowedError') { err.innerText = bioErr.message || 'Biometric cancelled.'; err.style.display = 'block'; }
+      }
+    }).withFailureHandler(e => {
+      btn.disabled = false;
+      btn.innerHTML = '<i class="bi bi-fingerprint fs-5"></i><span>Unlock with Face ID / Fingerprint</span>';
+      err.innerText = (e && e.message) || 'Deploy updated Code.gs to use Face ID / Fingerprint.';
+      err.style.display = 'block';
+    }).getBiometricChallenge(saved.deviceId);
+  }
+
+  function tryAutoRestoreSession() {
+    if (!IS_GAS) return;
+    const tok = sessionStorage.getItem(SESSION_STORAGE_KEY);
+    if (!tok || !tok.startsWith('pkb_')) return;
+    const btn = document.getElementById('unlockBtn');
+    const orig = btn.innerHTML;
+    btn.disabled = true; btn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Restoring session...';
+    google.script.run.withSuccessHandler(res => {
+      btn.disabled = false; btn.innerHTML = orig;
+      if (res && res.authorized) {
+        activeKey = tok;
+        onVaultUnlocked();
+      } else {
+        sessionStorage.removeItem(SESSION_STORAGE_KEY);
+      }
+    }).withFailureHandler(() => { btn.disabled = false; btn.innerHTML = orig; }).verifySessionToken(tok);
+  }
+
+  function initIdleAutoLock() {
+    const reset = () => {
+      if (idleLockTimer) clearTimeout(idleLockTimer);
+      if (activeKey && document.getElementById('mainVaultApp').style.display !== 'none') {
+        idleLockTimer = setTimeout(() => {
+          if (activeKey) { lockVault(); showToast('Pocketbook auto-locked after 20 min idle', 'bi-shield-lock'); }
+        }, 20 * 60 * 1000);
+      }
+    };
+    ['mousemove', 'keydown', 'touchstart', 'click'].forEach(ev => document.addEventListener(ev, reset, { passive: true }));
+  }
+
+  function enterDemoMode() {
+    IS_GAS = false;
+    activeKey = 'demo';
+    document.getElementById('demoBadge').classList.remove('d-none');
+    onVaultUnlocked();
+  }
+
+  function unlockVault() {
+    const input = document.getElementById('masterKeyInput').value.trim();
+    const err = document.getElementById('lockError');
+    const btn = document.getElementById('unlockBtn');
+    const card = document.getElementById('lockCard');
+    err.style.display = 'none';
+    if (!input) {
+      err.innerText = 'Please enter Master Key.';
+      err.style.display = 'block';
+      card.classList.remove('shake-anim'); void card.offsetWidth; card.classList.add('shake-anim');
+      return;
+    }
+    if (!IS_GAS) { activeKey = input; onVaultUnlocked(); return; }
+
+    btn.disabled = true; btn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Unlocking...';
+    google.script.run.withSuccessHandler(res => {
+      btn.disabled = false; btn.innerHTML = '<i class="bi bi-unlock-fill"></i> Unlock Pocketbook';
+      if (res && res.authorized) {
+        activeKey = res.sessionToken || input;
+        if (res.sessionToken) sessionStorage.setItem(SESSION_STORAGE_KEY, res.sessionToken);
+        onVaultUnlocked();
+      } else {
+        err.innerText = (res && res.error) || 'Invalid Master Key.';
+        err.style.display = 'block';
+        card.classList.remove('shake-anim'); void card.offsetWidth; card.classList.add('shake-anim');
+      }
+    }).withFailureHandler(e => {
+      btn.disabled = false; btn.innerHTML = '<i class="bi bi-unlock-fill"></i> Unlock Pocketbook';
+      err.innerText = e.message || 'Could not verify Master Key.';
+      err.style.display = 'block';
+    }).authenticatePocketbook(input);
+  }
+
+  function onVaultUnlocked() {
+    document.getElementById('lockScreen').style.display = 'none';
+    document.getElementById('mainVaultApp').style.display = 'flex';
+    updateBiometricEnrollBanner();
+    syncAllData(true);
+    navigateTab('overview');
+  }
+
+  function lockVault() {
+    const tok = activeKey;
+    if (IS_GAS && String(tok || '').startsWith('pkb_')) {
+      google.script.run.withFailureHandler(() => {}).revokeSessionToken(tok);
+    }
+    sessionStorage.removeItem(SESSION_STORAGE_KEY);
+    if (idleLockTimer) { clearTimeout(idleLockTimer); idleLockTimer = null; }
+    activeKey = '';
+    IS_GAS = HAS_NATIVE_GAS || Boolean(GAS_API_URL);
+    if (IS_GAS) document.getElementById('demoBadge').classList.add('d-none');
+    document.getElementById('mainVaultApp').style.display = 'none';
+    document.getElementById('lockScreen').style.display = 'flex';
+    document.getElementById('masterKeyInput').value = '';
+    renderBiometricLockUI();
+    showToast('Pocketbook locked', 'bi-lock-fill');
+  }
+
+  // ================= SECURITY MODAL =================
+  function openSecurityModal() {
+    loadBiometricDevicesUI();
+    securityModal.show();
+  }
+  function loadBiometricDevicesUI() {
+    const listEl = document.getElementById('biometricDevicesList');
+    const enrollBtn = document.getElementById('secEnrollBioBtn');
+    if (enrollBtn) enrollBtn.classList.toggle('d-none', !(canUseBiometrics() && !getSavedBiometricDevice()));
+    if (!IS_GAS) { listEl.innerHTML = '<div class="text-muted">Demo mode — connect Apps Script to enroll Face ID / Fingerprint.</div>'; return; }
+    listEl.innerHTML = '<span class="spinner-border spinner-border-sm text-success me-1"></span>Loading devices...';
+    const currentBio = getSavedBiometricDevice();
+    google.script.run.withSuccessHandler(res => {
+      if (!res || !res.success) { listEl.innerHTML = '<div class="text-muted">Deploy updated Code.gs to manage devices.</div>'; return; }
+      const devs = res.devices || [];
+      if (!devs.length) { listEl.innerHTML = '<div class="text-muted">No biometric devices enrolled yet.</div>'; return; }
+      listEl.innerHTML = devs.map(d => {
+        const isCur = currentBio && currentBio.deviceId === d.deviceId;
+        return `
+          <div class="d-flex align-items-center justify-content-between gap-2 p-2 rounded-3 mb-1" style="background:var(--surface-elevated); border:1px solid var(--border);">
+            <div class="min-w-0">
+              <div class="fw-semibold text-truncate">${escapeHtml(d.deviceName)} ${isCur ? '<span class="badge bg-success-subtle text-success ms-1" style="font-size:0.65rem;">This Device</span>' : ''}</div>
+              <div class="text-muted" style="font-size:0.68rem;">Added ${escapeHtml(d.createdAt || '')} · Last ${escapeHtml(d.lastUsedAt || '')}</div>
+            </div>
+            <button class="btn-card-act danger" onclick="removeBiometricAction('${escapeAttr(d.deviceId)}')"><i class="bi bi-trash"></i></button>
+          </div>
+        `;
+      }).join('');
+    }).withFailureHandler(() => { listEl.innerHTML = '<div class="text-muted">Deploy updated Code.gs to manage devices.</div>'; }).listBiometricDevices(activeKey);
+  }
+  function removeBiometricAction(deviceId) {
+    if (!confirm('Remove this biometric device?')) return;
+    google.script.run.withSuccessHandler(res => {
+      if (res && res.success) {
+        const cur = getSavedBiometricDevice();
+        if (cur && cur.deviceId === deviceId) { localStorage.removeItem(BIO_STORAGE_KEY); updateBiometricEnrollBanner(); }
+        loadBiometricDevicesUI();
+        showToast('Device removed');
+      }
+    }).removeBiometricDevice(deviceId, activeKey);
+  }
+  function revokeAllSessionsAction() {
+    if (!IS_GAS) { lockVault(); return; }
+    if (!confirm('Log out all active sessions on all devices?')) return;
+    google.script.run.withSuccessHandler(() => {
+      securityModal.hide();
+      lockVault();
+      showToast('All active sessions logged out');
+    }).revokeAllSessions(activeKey);
+  }
+
+  // ================= SYNC & NAVIGATION =================
+  function syncAllData(silent = false) {
+    if (!IS_GAS) {
+      dashData = JSON.parse(JSON.stringify(DEMO_DATA.dash));
+      iciciRows = JSON.parse(JSON.stringify(DEMO_DATA.icici));
+      habitRows = JSON.parse(JSON.stringify(DEMO_DATA.habits));
+      extrasData = JSON.parse(JSON.stringify(DEMO_DATA.extras));
+      renderAllViews();
+      if (!silent) showToast('Demo data synced');
+      return;
+    }
+
+    if (!silent) showToast('Syncing Google Sheets...', 'bi-arrow-clockwise');
+    google.script.run.withSuccessHandler(d => {
+      if (d) dashData = d;
+      renderOverview();
+      populateExpenseMonthOptions();
+      renderExpensesTab();
+      renderDuesTab();
+      updateSidebarCounts();
+    }).withFailureHandler(e => showToast(e.message || 'Failed loading expenses', 'bi-x-circle', true)).getDashboardData(activeKey);
+
+    google.script.run.withSuccessHandler(rows => {
+      iciciRows = Array.isArray(rows) ? rows : [];
+      renderIciciTab();
+      updateSidebarCounts();
+    }).withFailureHandler(() => {}).getICICIWithdrawals(activeKey);
+
+    google.script.run.withSuccessHandler(rows => {
+      habitRows = Array.isArray(rows) ? rows : [];
+      renderHabitsTab();
+      updateSidebarCounts();
+    }).withFailureHandler(() => {}).getHabitEntries(activeKey);
+
+    google.script.run.withSuccessHandler(ext => {
+      extrasData = ext || { received: [], saved: [] };
+      renderExtrasTab();
+      updateSidebarCounts();
+    }).withFailureHandler(() => {}).getExtrasData(activeKey);
+  }
+
+  function renderAllViews() {
+    populateExpenseMonthOptions();
+    renderOverview();
+    renderExpensesTab();
+    renderDuesTab();
+    renderIciciTab();
+    renderHabitsTab();
+    renderExtrasTab();
+    updateSidebarCounts();
+  }
+
+  function updateSidebarCounts() {
+    document.getElementById('countExpenses').innerText = (dashData.expenses || []).length;
+    document.getElementById('countDues').innerText = (dashData.pendingDues || []).length;
+    document.getElementById('countIcici').innerText = iciciRows.length;
+    document.getElementById('countHabits').innerText = habitRows.length;
+    document.getElementById('countExtras').innerText = (extrasData.received || []).length + (extrasData.saved || []).length;
+  }
+
+  function navigateTab(tab) {
+    currentTab = tab;
+    const sections = ['overview', 'expenses', 'dues', 'icici', 'habits', 'extras'];
+    sections.forEach(s => {
+      document.getElementById(s + 'Section').style.display = s === tab ? 'block' : 'none';
+    });
+    document.querySelectorAll('.side-nav-btn[id^="sideNav"]').forEach(el => el.classList.remove('active'));
+    document.querySelectorAll('.dock-tab').forEach(el => el.classList.remove('active'));
+
+    const cap = tab.charAt(0).toUpperCase() + tab.slice(1);
+    const sideBtn = document.getElementById('sideNav' + cap);
+    const dockBtn = document.getElementById('dock' + cap);
+    if (sideBtn) sideBtn.classList.add('active');
+    if (dockBtn) dockBtn.classList.add('active');
+
+    const meta = {
+      overview: { title: 'Dashboard', sub: 'Monthly spending, Splitwise dues, benefits & waste insights', add: 'Add Expense', batch: false },
+      expenses: { title: 'Expenses Ledger', sub: 'Search, filter & manage all transactions', add: 'Add Expense', batch: true },
+      dues: { title: 'Split & Pending Dues', sub: 'Track money owed by friends and settle in one click', add: 'Add Split / Due', batch: false },
+      icici: { title: 'ICICI Cash Withdrawals', sub: 'ATM, Branch & CDM withdrawal log', add: 'Add Withdrawal', batch: false },
+      habits: { title: 'Habits & Mood Tracker', sub: 'Daily streaks, reading, happiness & journal reflection', add: 'Log Today', batch: false },
+      extras: { title: 'Received & Money Saved', sub: 'Gifts/treats received & skipped impulse purchases', add: 'Add Saved Entry', batch: false }
+    }[tab];
+
+    document.getElementById('appTitle').innerText = meta.title;
+    document.getElementById('sectionSubtitle').innerText = meta.sub;
+    document.getElementById('sideAddLabel').innerText = meta.add;
+    document.getElementById('heroAddLabel').innerText = meta.add;
+    document.getElementById('fabText').innerText = meta.add.replace('Add ', '');
+    document.getElementById('btnBatchAdd').classList.toggle('d-none', !meta.batch);
+
+    if (tab === 'overview') renderOverview();
+    else if (tab === 'expenses') renderExpensesTab();
+    else if (tab === 'dues') renderDuesTab();
+    else if (tab === 'icici') renderIciciTab();
+    else if (tab === 'habits') renderHabitsTab();
+    else if (tab === 'extras') renderExtrasTab();
+  }
+
+  function openContextModal() {
+    if (currentTab === 'dues') { openExpenseModal(null, 'Splitwise'); return; }
+    if (currentTab === 'icici') { openIciciModal(); return; }
+    if (currentTab === 'habits') { document.getElementById('habitDateInput').value = todayISO(); loadHabitFormForDate(todayISO()); window.scrollTo({ top: 0, behavior: 'smooth' }); return; }
+    if (currentTab === 'extras') { openSavedModal(); return; }
+    openExpenseModal();
+  }
+
+  function handleSearchInput(val) {
+    searchQuery = (val || '').trim().toLowerCase();
+    document.getElementById('searchClearBtn').style.display = searchQuery ? 'inline' : 'none';
+    if (currentTab === 'overview') navigateTab('expenses');
+    else if (currentTab === 'expenses') renderExpensesTab();
+    else if (currentTab === 'dues') renderDuesTab();
+    else if (currentTab === 'icici') renderIciciTab();
+    else if (currentTab === 'habits') renderHabitsTab();
+    else if (currentTab === 'extras') renderExtrasTab();
+  }
+  function clearSearch() {
+    document.getElementById('masterSearchInput').value = '';
+    handleSearchInput('');
+  }
+
+  // ================= 1. OVERVIEW RENDER =================
+  function renderOverview() {
+    const duesTotal = (dashData.pendingDues || []).reduce((s, x) => s + (Number(x.expenseAmount) || 0), 0);
+    const diffPct = dashData.lastMonthSpent > 0
+      ? Math.round(((dashData.currentMonthSpent - dashData.lastMonthSpent) / dashData.lastMonthSpent) * 100)
+      : 0;
+    const trendTxt = dashData.lastMonthSpent > 0
+      ? `${diffPct > 0 ? '+' : ''}${diffPct}% vs ${dashData.lastMonthLabel} (${fmtINR(dashData.lastMonthSpent)})`
+      : 'This month total logged';
+
+    document.getElementById('overviewKpis').innerHTML = `
+      <div class="kpi-card">
+        <div class="d-flex justify-content-between align-items-start">
+          <div>
+            <div class="text-muted small fw-semibold">This Month Spent</div>
+            <div class="kpi-value mt-1">${fmtINR(dashData.currentMonthSpent)}</div>
+            <div class="kpi-sub">${escapeHtml(trendTxt)}</div>
+          </div>
+          <div class="kpi-icon" style="background:linear-gradient(135deg,#6366f1,#4f46e5)"><i class="bi bi-wallet-fill"></i></div>
+        </div>
+      </div>
+      <div class="kpi-card">
+        <div class="d-flex justify-content-between align-items-start">
+          <div>
+            <div class="text-muted small fw-semibold">Spent on Me</div>
+            <div class="kpi-value mt-1">${fmtINR(dashData.currentMonthSpentOnMe)}</div>
+            <div class="kpi-sub">Personal + Splitwise share</div>
+          </div>
+          <div class="kpi-icon" style="background:linear-gradient(135deg,#10b981,#059669)"><i class="bi bi-person-check-fill"></i></div>
+        </div>
+      </div>
+      <div class="kpi-card" style="cursor:pointer;" onclick="navigateTab('dues')">
+        <div class="d-flex justify-content-between align-items-start">
+          <div>
+            <div class="text-muted small fw-semibold">Pending Dues</div>
+            <div class="kpi-value mt-1 text-warning">${fmtINR(duesTotal)}</div>
+            <div class="kpi-sub">${(dashData.pendingDues || []).length} unsettled items · Click to view</div>
+          </div>
+          <div class="kpi-icon" style="background:linear-gradient(135deg,#f59e0b,#d97706)"><i class="bi bi-people-fill"></i></div>
+        </div>
+      </div>
+      <div class="kpi-card">
+        <div class="d-flex justify-content-between align-items-start">
+          <div>
+            <div class="text-muted small fw-semibold">Benefits Earned</div>
+            <div class="kpi-value mt-1 text-success">${fmtINR(dashData.currentMonthBenefits)}</div>
+            <div class="kpi-sub">Prev month: ${fmtINR(dashData.lastMonthBenefits)}</div>
+          </div>
+          <div class="kpi-icon" style="background:linear-gradient(135deg,#0ea5e9,#0284c7)"><i class="bi bi-stars"></i></div>
+        </div>
+      </div>
+    `;
+
+    // Category Breakdown & Insights
+    const exps = dashData.expenses || [];
+    const curPrefix = todayISO().slice(0, 7);
+    const curMonthExps = exps.filter(e => String(e.date || '').startsWith(curPrefix));
+    const activePool = curMonthExps.length ? curMonthExps : exps;
+
+    const catMap = {};
+    let wasteTotal = 0;
+    const payMap = {};
+    activePool.forEach(e => {
+      const cat = e.category || 'Other';
+      catMap[cat] = (catMap[cat] || 0) + (Number(e.expenseAmount) || 0);
+      const pm = e.paidWith || 'Other';
+      payMap[pm] = (payMap[pm] || 0) + (Number(e.expenseAmount) || 0);
+      if (e.wasteExpense) wasteTotal += (Number(e.expenseAmount) || 0);
+    });
+    const catSorted = Object.entries(catMap).sort((a, b) => b[1] - a[1]).slice(0, 6);
+    const maxCat = catSorted.length ? catSorted[0][1] : 1;
+    const colors = ['#10b981', '#6366f1', '#0ea5e9', '#f59e0b', '#ec4899', '#8b5cf6'];
+
+    const paySorted = Object.entries(payMap).sort((a, b) => b[1] - a[1]).slice(0, 5);
+    const totalSaved = (extrasData.saved || []).reduce((s, x) => s + (Number(x.amount) || 0), 0);
+
+    document.getElementById('overviewCharts').innerHTML = `
+      <div class="vault-card">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+          <h6 class="fw-bold mb-0"><i class="bi bi-bar-chart-fill text-success me-2"></i>Top Categories (${curMonthExps.length ? 'This Month' : 'All'})</h6>
+          <span class="badge-tag">${catSorted.length} categories</span>
+        </div>
+        ${catSorted.length ? catSorted.map(([c, amt], idx) => `
+          <div class="mb-2">
+            <div class="d-flex justify-content-between small mb-1">
+              <span class="fw-semibold">${escapeHtml(c)}</span>
+              <span class="font-mono fw-semibold">${fmtINR(amt)}</span>
+            </div>
+            <div class="progress-track"><div class="progress-fill" style="width:${Math.max(4, Math.round((amt / maxCat) * 100))}%; background:${colors[idx % colors.length]};"></div></div>
+          </div>
+        `).join('') : '<div class="text-muted small">No expense data yet.</div>'}
+      </div>
+
+      <div class="vault-card">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+          <h6 class="fw-bold mb-0"><i class="bi bi-credit-card-2-front text-info me-2"></i>Payment Channels &amp; Health</h6>
+        </div>
+        <div class="d-flex flex-wrap gap-2 mb-3">
+          ${paySorted.map(([pm, amt]) => `<span class="badge-tag badge-indigo">${escapeHtml(pm)}: ${fmtINR(amt)}</span>`).join('') || '<span class="text-muted small">No payment methods logged.</span>'}
+        </div>
+        <div class="p-3 rounded-3 mb-2 d-flex justify-content-between align-items-center" style="background:rgba(245,158,11,0.1); border:1px solid rgba(245,158,11,0.25);">
+          <div>
+            <div class="small fw-bold text-warning"><i class="bi bi-exclamation-triangle-fill me-1"></i>Waste / Avoidable Spend</div>
+            <div class="text-muted" style="font-size:0.7rem;">Flagged transactions this view</div>
+          </div>
+          <div class="fw-bold font-mono text-warning">${fmtINR(wasteTotal)}</div>
+        </div>
+        <div class="p-3 rounded-3 d-flex justify-content-between align-items-center" style="background:rgba(16,185,129,0.1); border:1px solid rgba(16,185,129,0.25); cursor:pointer;" onclick="navigateTab('extras')">
+          <div>
+            <div class="small fw-bold text-success"><i class="bi bi-piggy-bank-fill me-1"></i>Impulse Money Saved</div>
+            <div class="text-muted" style="font-size:0.7rem;">Skipped buys tracker</div>
+          </div>
+          <div class="fw-bold font-mono text-success">${fmtINR(totalSaved)}</div>
+        </div>
+      </div>
+    `;
+
+    const recent = exps.slice(0, 6);
+    const recEl = document.getElementById('overviewRecentList');
+    recEl.innerHTML = recent.length ? recent.map(renderExpenseCardHtml).join('') : '<div class="text-muted small">No expenses yet. Click Add Expense to start!</div>';
+  }
+
+  // ================= 2. EXPENSES TAB =================
+  function populateExpenseMonthOptions() {
+    const sel = document.getElementById('expMonthFilter');
+    const prev = sel.value || 'ALL';
+    const months = Array.from(new Set((dashData.expenses || []).map(e => String(e.date || '').slice(0, 7)).filter(Boolean))).sort().reverse();
+    sel.innerHTML = '<option value="ALL">All Months</option>' + months.map(m => `<option value="${m}">${m}</option>`).join('');
+    if (months.includes(prev)) sel.value = prev;
+  }
+
+  function setExpenseView(mode) {
+    expenseView = mode;
+    document.getElementById('expViewCardsBtn').classList.toggle('active', mode === 'cards');
+    document.getElementById('expViewTableBtn').classList.toggle('active', mode === 'table');
+    renderExpensesTab();
+  }
+
+  function renderExpenseCardHtml(e) {
+    const isPending = e.expenseFor !== 'Myself' && e.expenseAmount > 0 && String(e.settledStatus).toLowerCase() !== 'settled';
+    return `
+      <div class="vault-card d-flex flex-column justify-content-between gap-2">
+        <div>
+          <div class="d-flex justify-content-between align-items-start gap-2 mb-1">
+            <div class="min-w-0">
+              <div class="fw-bold text-truncate">${escapeHtml(e.description || e.category)}</div>
+              <div class="text-muted" style="font-size:0.72rem;">${escapeHtml(e.date)} · ${escapeHtml(e.platformType || 'Other')} · ${escapeHtml(e.paidWith)}</div>
+            </div>
+            <div class="text-end flex-shrink-0">
+              <div class="fw-bold font-mono ${e.wasteExpense ? 'text-warning' : ''}">${fmtINR(e.expenseAmount)}</div>
+              ${e.benefitEarned > 0 ? `<div class="text-success" style="font-size:0.68rem;">+${fmtINR(e.benefitEarned)} benefit</div>` : ''}
+            </div>
+          </div>
+          <div class="d-flex flex-wrap gap-1 mt-2">
+            <span class="badge-tag">${escapeHtml(e.category)}</span>
+            <span class="badge-tag badge-indigo">${escapeHtml(e.expenseFor)}${e.recipient && e.recipient !== 'Myself' ? ' · ' + escapeHtml(e.recipient) : ''}</span>
+            ${e.wasteExpense ? '<span class="badge bg-warning-subtle text-warning" style="font-size:0.66rem;">Waste</span>' : ''}
+            ${isPending ? '<span class="badge bg-danger-subtle text-danger" style="font-size:0.66rem;">Pending Due</span>' : ''}
+          </div>
+          ${e.expenseFor === 'Splitwise' ? `<div class="text-muted mt-1" style="font-size:0.7rem;">Total Bill: ${fmtINR(e.actualPrice)} · My Share: ${fmtINR(e.askedPrice)}</div>` : ''}
+        </div>
+        <div class="d-flex justify-content-between align-items-center pt-2 border-top" style="border-color:var(--border) !important;">
+          <div>
+            ${isPending ? `<button class="btn-card-act text-success" onclick="settleDueAction(${e.rowIndex})"><i class="bi bi-check2-all"></i> Settle</button>` : '<span class="text-muted" style="font-size:0.7rem;"><i class="bi bi-check-circle text-success me-1"></i>' + escapeHtml(e.settledStatus || 'Settled') + '</span>'}
+          </div>
+          <div class="d-flex gap-1">
+            <button class="btn-card-act" onclick="openExpenseModal(${e.rowIndex})"><i class="bi bi-pencil-square"></i></button>
+            <button class="btn-card-act danger" onclick="deleteExpenseAction(${e.rowIndex})"><i class="bi bi-trash"></i></button>
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
+  function renderExpensesTab() {
+    const all = dashData.expenses || [];
+    const monthFilter = document.getElementById('expMonthFilter').value;
+    const forFilter = document.getElementById('expForFilter').value;
+
+    const cats = {};
+    all.forEach(e => { const c = e.category || 'Other'; cats[c] = (cats[c] || 0) + 1; });
+    const scroller = document.getElementById('expCatScroller');
+    scroller.innerHTML = `<span class="cat-chip ${selectedExpCategory === 'All' ? 'active' : ''}" onclick="selectedExpCategory='All'; renderExpensesTab()">All (${all.length})</span>` +
+      Object.keys(cats).sort().map(c => `<span class="cat-chip ${selectedExpCategory === c ? 'active' : ''}" onclick="selectedExpCategory='${escapeAttr(c)}'; renderExpensesTab()">${escapeHtml(c)} (${cats[c]})</span>`).join('');
+
+    const filtered = all.filter(e => {
+      if (selectedExpCategory !== 'All' && e.category !== selectedExpCategory) return false;
+      if (monthFilter !== 'ALL' && !String(e.date || '').startsWith(monthFilter)) return false;
+      if (forFilter === 'Myself' && e.expenseFor !== 'Myself') return false;
+      if (forFilter === 'Splitwise' && e.expenseFor !== 'Splitwise') return false;
+      if (forFilter === 'Friend / Other' && e.expenseFor === 'Myself') return false;
+      if (forFilter === 'WASTE' && !e.wasteExpense) return false;
+      if (searchQuery) {
+        const hay = `${e.description} ${e.category} ${e.platformType} ${e.paidWith} ${e.recipient} ${e.expenseFor} ${e.date}`.toLowerCase();
+        if (!hay.includes(searchQuery)) return false;
+      }
+      return true;
+    });
+
+    const totalAmt = filtered.reduce((s, x) => s + (Number(x.expenseAmount) || 0), 0);
+    document.getElementById('expCountBadge').innerText = `${filtered.length} items · ${fmtINR(totalAmt)}`;
+
+    const container = document.getElementById('expensesContainer');
+    if (!filtered.length) {
+      container.innerHTML = '<div class="vault-card text-center text-muted py-4">No matching expenses found.</div>';
+      return;
+    }
+
+    if (expenseView === 'cards') {
+      container.innerHTML = `<div class="cards-grid">${filtered.map(renderExpenseCardHtml).join('')}</div>`;
+    } else {
+      container.innerHTML = `
+        <div class="table-responsive">
+          <table class="pocket-table">
+            <thead><tr><th>Date</th><th>Description</th><th>Category</th><th>For / Recipient</th><th>Paid</th><th class="text-end">Amount</th><th>Status</th><th></th></tr></thead>
+            <tbody>
+              ${filtered.map(e => {
+                const isPending = e.expenseFor !== 'Myself' && e.expenseAmount > 0 && String(e.settledStatus).toLowerCase() !== 'settled';
+                return `
+                  <tr>
+                    <td class="font-mono">${escapeHtml(e.date)}</td>
+                    <td><div class="fw-semibold">${escapeHtml(e.description)}</div><div class="text-muted" style="font-size:0.7rem;">${escapeHtml(e.platformType)}</div></td>
+                    <td><span class="badge-tag">${escapeHtml(e.category)}</span></td>
+                    <td>${escapeHtml(e.expenseFor)}${e.recipient && e.recipient !== 'Myself' ? ' · ' + escapeHtml(e.recipient) : ''}</td>
+                    <td>${escapeHtml(e.paidWith)}</td>
+                    <td class="text-end font-mono fw-bold">${fmtINR(e.expenseAmount)}</td>
+                    <td>${isPending ? `<button class="btn-card-act text-success" onclick="settleDueAction(${e.rowIndex})">Settle</button>` : escapeHtml(e.settledStatus)}</td>
+                    <td class="text-end text-nowrap">
+                      <button class="btn-card-act" onclick="openExpenseModal(${e.rowIndex})"><i class="bi bi-pencil-square"></i></button>
+                      <button class="btn-card-act danger" onclick="deleteExpenseAction(${e.rowIndex})"><i class="bi bi-trash"></i></button>
+                    </td>
+                  </tr>
+                `;
+              }).join('')}
+            </tbody>
+          </table>
+        </div>
+      `;
+    }
+  }
+
+  // ================= 3. DUES & SPLITWISE TAB =================
+  function renderDuesTab() {
+    const dues = (dashData.pendingDues || []).filter(e => {
+      if (!searchQuery) return true;
+      return `${e.description} ${e.recipient} ${e.date}`.toLowerCase().includes(searchQuery);
+    });
+    const totalPending = dues.reduce((s, x) => s + (Number(x.expenseAmount) || 0), 0);
+    const byPerson = {};
+    dues.forEach(d => {
+      const p = d.recipient || 'Unknown';
+      if (!byPerson[p]) byPerson[p] = [];
+      byPerson[p].push(d);
+    });
+
+    document.getElementById('duesSummaryRow').innerHTML = `
+      <div class="kpi-card">
+        <div class="text-muted small fw-semibold">Total Receivable</div>
+        <div class="kpi-value text-warning mt-1">${fmtINR(totalPending)}</div>
+        <div class="kpi-sub">Across ${Object.keys(byPerson).length} people</div>
+      </div>
+      <div class="kpi-card">
+        <div class="text-muted small fw-semibold">Unsettled Transactions</div>
+        <div class="kpi-value mt-1">${dues.length}</div>
+        <div class="kpi-sub">Click Settle when paid</div>
+      </div>
+    `;
+
+    const container = document.getElementById('duesContainer');
+    const people = Object.keys(byPerson);
+    if (!people.length) {
+      container.innerHTML = '<div class="vault-card text-center text-muted py-4"><i class="bi bi-check2-all fs-2 text-success d-block mb-2"></i>All dues settled! Nothing pending.</div>';
+      return;
+    }
+
+    container.innerHTML = `<div class="cards-grid">${people.map(person => {
+      const items = byPerson[person];
+      const sum = items.reduce((s, x) => s + (Number(x.expenseAmount) || 0), 0);
+      const reminderText = `Hi ${person}, pending Splitwise/dues total is ${fmtINR(sum)}:\n` + items.map(i => `• ${i.date}: ${i.description} (${fmtINR(i.expenseAmount)})`).join('\n');
+      return `
+        <div class="vault-card">
+          <div class="d-flex justify-content-between align-items-center mb-2 pb-2 border-bottom" style="border-color:var(--border) !important;">
+            <div>
+              <div class="fw-bold">${escapeHtml(person)}</div>
+              <div class="text-muted" style="font-size:0.72rem;">${items.length} item(s)</div>
+            </div>
+            <div class="text-end">
+              <div class="fw-bold font-mono text-warning fs-5">${fmtINR(sum)}</div>
+              <button class="btn-card-act mt-1" onclick="copyText('${escapeAttr(reminderText)}', this)"><i class="bi bi-whatsapp"></i> Copy Reminder</button>
+            </div>
+          </div>
+          <div class="d-flex flex-column gap-2">
+            ${items.map(i => `
+              <div class="d-flex justify-content-between align-items-center gap-2 p-2 rounded-3" style="background:var(--surface-elevated);">
+                <div class="min-w-0">
+                  <div class="small fw-semibold text-truncate">${escapeHtml(i.description)}</div>
+                  <div class="text-muted" style="font-size:0.68rem;">${escapeHtml(i.date)} · ${escapeHtml(i.expenseFor)}</div>
+                </div>
+                <div class="d-flex align-items-center gap-2 flex-shrink-0">
+                  <span class="font-mono small fw-bold">${fmtINR(i.expenseAmount)}</span>
+                  <button class="btn-card-act text-success" onclick="settleDueAction(${i.rowIndex})"><i class="bi bi-check2"></i> Settle</button>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `;
+    }).join('')}</div>`;
+  }
+
+  function settleDueAction(rowIndex) {
+    if (!IS_GAS) {
+      const target = (dashData.expenses || []).find(e => e.rowIndex === rowIndex);
+      if (target) target.settledStatus = 'Settled';
+      dashData.pendingDues = (dashData.pendingDues || []).filter(e => e.rowIndex !== rowIndex);
+      renderAllViews();
+      showToast('Marked as settled!');
+      return;
+    }
+    google.script.run.withSuccessHandler(() => {
+      showToast('Due settled!');
+      syncAllData(true);
+    }).withFailureHandler(e => showToast(e.message || 'Failed to settle', 'bi-x-circle', true)).settleDue(activeKey, rowIndex);
+  }
+
+  // ================= EXPENSE CRUD & BATCH =================
+  function onExpenseForChange() {
+    const val = document.getElementById('expFor').value;
+    const rec = document.getElementById('expRecipient');
+    const st = document.getElementById('expSettledStatus');
+    const lblAsk = document.getElementById('lblAskedPrice');
+    if (val === 'Myself') {
+      if (!rec.value || rec.value === 'Friend') rec.value = 'Myself';
+      st.value = 'Settled';
+      lblAsk.innerText = 'Asked Price (₹)';
+    } else if (val === 'Splitwise') {
+      if (rec.value === 'Myself') rec.value = '';
+      st.value = 'Pending';
+      lblAsk.innerText = 'My Portion (₹)';
+    } else if (val === 'Gifted') {
+      if (rec.value === 'Myself') rec.value = '';
+      st.value = 'Settled';
+    } else {
+      if (rec.value === 'Myself') rec.value = '';
+      st.value = 'Pending';
+    }
+  }
+  function autoCalcSplit() {
+    const mode = document.getElementById('expFor').value;
+    const act = Number(document.getElementById('expActualPrice').value) || 0;
+    const ask = Number(document.getElementById('expAskedPrice').value) || 0;
+    if (mode === 'Splitwise' && act > 0 && ask >= 0 && act >= ask) {
+      document.getElementById('expAmount').value = Math.max(0, act - ask);
+    } else if (mode === 'Myself' && act > 0 && !document.getElementById('expAmount').value) {
+      document.getElementById('expAmount').value = act;
+    }
+  }
+  function openExpenseModal(rowIndex = null, defaultFor = 'Myself') {
+    const item = rowIndex ? (dashData.expenses || []).find(e => e.rowIndex === rowIndex) : null;
+    document.getElementById('expEditRow').value = item ? item.rowIndex : '';
+    document.getElementById('expModalTitle').innerHTML = item ? '<i class="bi bi-pencil-square me-2 text-success"></i>Edit Expense' : '<i class="bi bi-receipt me-2 text-success"></i>Add Expense';
+    document.getElementById('expDate').value = item ? item.date : todayISO();
+    document.getElementById('expCategory').value = item ? item.category : 'Food';
+    document.getElementById('expPaidWith').value = item ? item.paidWith : 'UPI';
+    document.getElementById('expDesc').value = item ? item.description : '';
+    document.getElementById('expPlatform').value = item ? item.platformType : '';
+    document.getElementById('expFor').value = item ? item.expenseFor : defaultFor;
+    document.getElementById('expRecipient').value = item ? item.recipient : (defaultFor === 'Myself' ? 'Myself' : '');
+    document.getElementById('expSettledStatus').value = item ? item.settledStatus : (defaultFor === 'Myself' ? 'Settled' : 'Pending');
+    document.getElementById('expActualPrice').value = item ? item.actualPrice : '';
+    document.getElementById('expAskedPrice').value = item ? item.askedPrice : '';
+    document.getElementById('expAmount').value = item ? item.expenseAmount : '';
+    document.getElementById('expBenefit').value = item ? item.benefitEarned : 0;
+    document.getElementById('expWaste').checked = item ? Boolean(item.wasteExpense) : false;
+    onExpenseForChange();
+    if (item) document.getElementById('expSettledStatus').value = item.settledStatus;
+    expenseModal.show();
+  }
+  function saveExpenseAction() {
+    const btn = document.getElementById('saveExpBtn');
+    const rowIdx = Number(document.getElementById('expEditRow').value || 0);
+    const item = {
+      rowIndex: rowIdx || undefined,
+      date: document.getElementById('expDate').value || todayISO(),
+      category: document.getElementById('expCategory').value,
+      paidWith: document.getElementById('expPaidWith').value.trim() || 'UPI',
+      description: document.getElementById('expDesc').value.trim(),
+      platformType: document.getElementById('expPlatform').value.trim() || 'Other',
+      expenseFor: document.getElementById('expFor').value,
+      recipient: document.getElementById('expRecipient').value.trim(),
+      settledStatus: document.getElementById('expSettledStatus').value,
+      actualPrice: Number(document.getElementById('expActualPrice').value) || 0,
+      askedPrice: Number(document.getElementById('expAskedPrice').value) || 0,
+      expenseAmount: Number(document.getElementById('expAmount').value) || 0,
+      benefitEarned: Number(document.getElementById('expBenefit').value) || 0,
+      wasteExpense: document.getElementById('expWaste').checked,
+      currency: 'INR'
+    };
+    if (!item.expenseAmount && item.actualPrice) item.expenseAmount = item.actualPrice;
+
+    if (!IS_GAS) {
+      if (rowIdx) {
+        const idx = dashData.expenses.findIndex(x => x.rowIndex === rowIdx);
+        if (idx >= 0) dashData.expenses[idx] = { ...item, rowIndex: rowIdx };
+      } else {
+        item.rowIndex = Date.now();
+        dashData.expenses.unshift(item);
+      }
+      dashData.pendingDues = dashData.expenses.filter(e => e.expenseFor !== 'Myself' && e.expenseAmount > 0 && e.settledStatus !== 'Settled');
+      expenseModal.hide();
+      renderAllViews();
+      showToast('Expense saved (demo)');
+      return;
+    }
+
+    btn.disabled = true; btn.innerText = 'Saving...';
+    google.script.run.withSuccessHandler(() => {
+      btn.disabled = false; btn.innerHTML = '<i class="bi bi-check2"></i> Save Expense';
+      expenseModal.hide();
+      showToast('Expense saved!');
+      syncAllData(true);
+    }).withFailureHandler(e => {
+      btn.disabled = false; btn.innerHTML = '<i class="bi bi-check2"></i> Save Expense';
+      showToast(e.message || 'Save failed', 'bi-x-circle', true);
+    }).saveExpense(activeKey, item);
+  }
+  function deleteExpenseAction(rowIndex) {
+    if (!confirm('Delete this expense row?')) return;
+    if (!IS_GAS) {
+      dashData.expenses = dashData.expenses.filter(e => e.rowIndex !== rowIndex);
+      dashData.pendingDues = dashData.expenses.filter(e => e.expenseFor !== 'Myself' && e.expenseAmount > 0 && e.settledStatus !== 'Settled');
+      renderAllViews();
+      showToast('Deleted');
+      return;
+    }
+    google.script.run.withSuccessHandler(() => {
+      showToast('Expense deleted');
+      syncAllData(true);
+    }).withFailureHandler(e => showToast(e.message || 'Delete failed', 'bi-x-circle', true)).deleteExpense(activeKey, rowIndex);
+  }
+
+  function openBatchExpenseModal() {
+    document.getElementById('batchRows').innerHTML = '';
+    addBatchRow(); addBatchRow();
+    batchExpenseModal.show();
+  }
+  function addBatchRow() {
+    const div = document.createElement('div');
+    div.className = 'row g-2 align-items-center p-2 rounded-3';
+    div.style.cssText = 'background:var(--surface-elevated); border:1px solid var(--border);';
+    div.innerHTML = `
+      <div class="col-6 col-sm-2"><input type="date" class="form-control form-control-sm b-date" value="${todayISO()}"></div>
+      <div class="col-6 col-sm-3"><input type="text" class="form-control form-control-sm b-desc" placeholder="Description"></div>
+      <div class="col-6 col-sm-2"><select class="form-select form-select-sm b-cat"><option>Food</option><option>Travel</option><option>Shopping</option><option>Bills &amp; Utilities</option><option>Groceries</option><option>Other</option></select></div>
+      <div class="col-6 col-sm-2"><input type="text" class="form-control form-control-sm b-paid" value="UPI" placeholder="Paid with"></div>
+      <div class="col-9 col-sm-2"><input type="number" step="any" class="form-control form-control-sm b-amt" placeholder="Amount ₹"></div>
+      <div class="col-3 col-sm-1 text-end"><button type="button" class="btn-card-act danger" onclick="this.closest('.row').remove()"><i class="bi bi-x"></i></button></div>
+    `;
+    document.getElementById('batchRows').appendChild(div);
+  }
+  function saveBatchAction() {
+    const rows = Array.from(document.querySelectorAll('#batchRows > div')).map(r => ({
+      date: r.querySelector('.b-date').value || todayISO(),
+      description: r.querySelector('.b-desc').value.trim(),
+      category: r.querySelector('.b-cat').value,
+      paidWith: r.querySelector('.b-paid').value.trim() || 'UPI',
+      expenseFor: 'Myself', recipient: 'Myself',
+      expenseAmount: Number(r.querySelector('.b-amt').value) || 0,
+      actualPrice: Number(r.querySelector('.b-amt').value) || 0,
+      settledStatus: 'Settled', currency: 'INR'
+    })).filter(x => x.expenseAmount > 0 || x.description);
+
+    if (!rows.length) { showToast('Enter at least one valid row', 'bi-exclamation-triangle', true); return; }
+    if (!IS_GAS) {
+      rows.forEach((x, i) => dashData.expenses.unshift({ ...x, rowIndex: Date.now() + i }));
+      batchExpenseModal.hide(); renderAllViews(); showToast(`Added ${rows.length} expenses!`); return;
+    }
+    const btn = document.getElementById('saveBatchBtn');
+    btn.disabled = true; btn.innerText = 'Saving...';
+    google.script.run.withSuccessHandler(() => {
+      btn.disabled = false; btn.innerHTML = '<i class="bi bi-cloud-upload"></i> Save All Expenses';
+      batchExpenseModal.hide(); showToast(`Saved ${rows.length} expenses!`); syncAllData(true);
+    }).withFailureHandler(e => {
+      btn.disabled = false; btn.innerHTML = '<i class="bi bi-cloud-upload"></i> Save All Expenses';
+      showToast(e.message || 'Batch save failed', 'bi-x-circle', true);
+    }).saveMultipleExpenses(activeKey, rows);
+  }
+
+  // ================= 4. ICICI WITHDRAWALS TAB =================
+  function renderIciciTab() {
+    const rows = iciciRows.filter(r => !searchQuery || `${r.purpose} ${r.mode} ${r.notes} ${r.date}`.toLowerCase().includes(searchQuery));
+    const total = rows.reduce((s, x) => s + (Number(x.amount) || 0), 0);
+    const curPrefix = todayISO().slice(0, 7);
+    const thisMonth = rows.filter(r => String(r.date || '').startsWith(curPrefix)).reduce((s, x) => s + (Number(x.amount) || 0), 0);
+
+    document.getElementById('iciciSummaryRow').innerHTML = `
+      <div class="kpi-card"><div class="text-muted small fw-semibold">This Month Cash Withdrawn</div><div class="kpi-value text-warning mt-1">${fmtINR(thisMonth)}</div></div>
+      <div class="kpi-card"><div class="text-muted small fw-semibold">Total All-Time Withdrawn</div><div class="kpi-value mt-1">${fmtINR(total)}</div><div class="kpi-sub">${rows.length} withdrawals</div></div>
+    `;
+
+    const el = document.getElementById('iciciContainer');
+    el.innerHTML = rows.length ? rows.map(r => `
+      <div class="vault-card">
+        <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
+          <div>
+            <div class="fw-bold">${escapeHtml(r.purpose)}</div>
+            <div class="text-muted" style="font-size:0.72rem;">${escapeHtml(r.date)} · <span class="badge-tag">${escapeHtml(r.mode)}</span></div>
+          </div>
+          <div class="fw-bold font-mono fs-5 text-warning">${fmtINR(r.amount)}</div>
+        </div>
+        ${r.notes ? `<div class="small text-muted mb-2">${escapeHtml(r.notes)}</div>` : ''}
+        <div class="d-flex justify-content-end gap-1 pt-2 border-top" style="border-color:var(--border) !important;">
+          <button class="btn-card-act" onclick="openIciciModal(${r.rowIndex})"><i class="bi bi-pencil-square"></i> Edit</button>
+          <button class="btn-card-act danger" onclick="deleteIciciAction(${r.rowIndex})"><i class="bi bi-trash"></i></button>
+        </div>
+      </div>
+    `).join('') : '<div class="vault-card text-muted text-center py-4">No ICICI withdrawals recorded yet.</div>';
+  }
+  function openIciciModal(rowIndex = null) {
+    const r = rowIndex ? iciciRows.find(x => x.rowIndex === rowIndex) : null;
+    document.getElementById('iciciEditRow').value = r ? r.rowIndex : '';
+    document.getElementById('iciciDate').value = r ? r.date : todayISO();
+    document.getElementById('iciciAmount').value = r ? r.amount : '';
+    document.getElementById('iciciPurpose').value = r ? r.purpose : 'Cash Withdrawal';
+    document.getElementById('iciciMode').value = r ? r.mode : 'ATM';
+    document.getElementById('iciciNotes').value = r ? r.notes : '';
+    iciciModal.show();
+  }
+  function saveIciciAction() {
+    const rowIndex = Number(document.getElementById('iciciEditRow').value || 0);
+    const entry = {
+      rowIndex: rowIndex || undefined,
+      date: document.getElementById('iciciDate').value || todayISO(),
+      amount: Number(document.getElementById('iciciAmount').value) || 0,
+      purpose: document.getElementById('iciciPurpose').value.trim() || 'Cash Withdrawal',
+      mode: document.getElementById('iciciMode').value,
+      notes: document.getElementById('iciciNotes').value.trim()
+    };
+    if (!IS_GAS) {
+      if (rowIndex) { const idx = iciciRows.findIndex(x => x.rowIndex === rowIndex); if (idx >= 0) iciciRows[idx] = { ...entry, rowIndex }; }
+      else iciciRows.unshift({ ...entry, rowIndex: Date.now() });
+      iciciModal.hide(); renderAllViews(); showToast('Withdrawal saved'); return;
+    }
+    const btn = document.getElementById('saveIciciBtn'); btn.disabled = true; btn.innerText = 'Saving...';
+    google.script.run.withSuccessHandler(() => {
+      btn.disabled = false; btn.innerText = 'Save Withdrawal'; iciciModal.hide(); showToast('Withdrawal saved!'); syncAllData(true);
+    }).withFailureHandler(e => { btn.disabled = false; btn.innerText = 'Save Withdrawal'; showToast(e.message, 'bi-x-circle', true); }).saveICICIWithdrawal(activeKey, entry);
+  }
+  function deleteIciciAction(rowIndex) {
+    if (!confirm('Delete this withdrawal?')) return;
+    if (!IS_GAS) { iciciRows = iciciRows.filter(x => x.rowIndex !== rowIndex); renderAllViews(); showToast('Deleted'); return; }
+    google.script.run.withSuccessHandler(() => { showToast('Deleted'); syncAllData(true); }).deleteICICIWithdrawal(activeKey, rowIndex);
+  }
+
+  // ================= 5. HABITS TAB =================
+  function stepHabitField(id, delta) {
+    const el = document.getElementById(id);
+    el.value = Math.max(0, (Number(el.value) || 0) + delta);
+  }
+  function loadHabitFormForDate(dateStr) {
+    const target = dateStr || todayISO();
+    document.getElementById('habitDateInput').value = target;
+    const found = habitRows.find(h => h.date === target);
+    document.getElementById('habitMastInput').value = found ? found.masturbation : 0;
+    document.getElementById('habitWatchInput').value = found ? found.watched : 0;
+    document.getElementById('habitReadInput').value = found ? found.read : '';
+    document.getElementById('habitHappyInput').value = found ? found.happy : '';
+    document.getElementById('habitFeelingInput').value = found ? found.feeling : '';
+  }
+  function renderHabitsTab() {
+    if (!document.getElementById('habitDateInput').value) loadHabitFormForDate(todayISO());
+    const sorted = habitRows.slice().sort((a, b) => b.date.localeCompare(a.date));
+    const filtered = sorted.filter(h => !searchQuery || `${h.date} ${h.feeling} ${h.read} ${h.happy}`.toLowerCase().includes(searchQuery));
+
+    const cleanDays = sorted.filter(h => h.masturbation === 0 && h.watched === 0).length;
+    const readYes = sorted.filter(h => h.read === 'Yes').length;
+    const happyYes = sorted.filter(h => h.happy === 'Yes').length;
+
+    document.getElementById('habitStatsGrid').innerHTML = `
+      <div class="col-4"><div class="p-2 rounded-3 text-center" style="background:var(--surface-elevated);"><div class="fw-bold fs-5 text-success">${cleanDays}</div><div class="text-muted" style="font-size:0.68rem;">Clean Days</div></div></div>
+      <div class="col-4"><div class="p-2 rounded-3 text-center" style="background:var(--surface-elevated);"><div class="fw-bold fs-5 text-info">${readYes}</div><div class="text-muted" style="font-size:0.68rem;">Read Days</div></div></div>
+      <div class="col-4"><div class="p-2 rounded-3 text-center" style="background:var(--surface-elevated);"><div class="fw-bold fs-5 text-warning">${happyYes}</div><div class="text-muted" style="font-size:0.68rem;">Happy Days</div></div></div>
+    `;
+
+    document.getElementById('habitHeatmap').innerHTML = sorted.slice(0, 28).map(h => {
+      const isClean = h.masturbation === 0 && h.watched === 0;
+      return `<div class="habit-day-cell ${isClean ? 'clean' : 'warn'}" onclick="loadHabitFormForDate('${h.date}')" title="${escapeAttr(h.date)}">
+        <div class="fw-bold">${h.date.slice(8)}</div>
+        <div class="text-muted" style="font-size:0.62rem;">${h.date.slice(5, 7)}</div>
+      </div>`;
+    }).join('') || '<div class="text-muted small">No logged days yet.</div>';
+
+    document.getElementById('habitHistoryList').innerHTML = filtered.length ? filtered.map(h => `
+      <div class="vault-card" style="cursor:pointer;" onclick="loadHabitFormForDate('${h.date}')">
+        <div class="d-flex justify-content-between align-items-center mb-2">
+          <span class="fw-bold font-mono">${escapeHtml(h.date)}</span>
+          <div class="d-flex gap-1">
+            ${h.read ? `<span class="badge-tag">${h.read === 'Yes' ? 'Read ✓' : 'No Read'}</span>` : ''}
+            ${h.happy ? `<span class="badge-tag badge-indigo">${h.happy === 'Yes' ? 'Happy ☺' : 'Low'}</span>` : ''}
+          </div>
+        </div>
+        <div class="small text-muted mb-1">M: <b>${h.masturbation}</b> · Watched: <b>${h.watched}</b></div>
+        ${h.feeling ? `<div class="small">${escapeHtml(h.feeling)}</div>` : ''}
+      </div>
+    `).join('') : '<div class="vault-card text-muted text-center py-3">No habit entries found.</div>';
+  }
+  function saveHabitAction() {
+    const entry = {
+      date: document.getElementById('habitDateInput').value || todayISO(),
+      masturbation: Number(document.getElementById('habitMastInput').value) || 0,
+      watched: Number(document.getElementById('habitWatchInput').value) || 0,
+      read: document.getElementById('habitReadInput').value,
+      happy: document.getElementById('habitHappyInput').value,
+      feeling: document.getElementById('habitFeelingInput').value.trim()
+    };
+    if (!IS_GAS) {
+      const idx = habitRows.findIndex(h => h.date === entry.date);
+      if (idx >= 0) habitRows[idx] = entry; else habitRows.unshift(entry);
+      renderAllViews(); showToast('Habit logged!'); return;
+    }
+    const btn = document.getElementById('saveHabitBtn'); btn.disabled = true; btn.innerText = 'Saving...';
+    google.script.run.withSuccessHandler(() => {
+      btn.disabled = false; btn.innerHTML = '<i class="bi bi-check2-circle"></i> Save Habit Entry';
+      showToast('Habit entry saved!'); syncAllData(true);
+    }).withFailureHandler(e => { btn.disabled = false; btn.innerHTML = '<i class="bi bi-check2-circle"></i> Save Habit Entry'; showToast(e.message, 'bi-x-circle', true); }).saveHabitEntry(activeKey, entry);
+  }
+
+  // ================= 6. RECEIVED & SAVED TAB =================
+  function renderExtrasTab() {
+    const rec = (extrasData.received || []).filter(r => !searchQuery || `${r.person} ${r.description} ${r.notes} ${r.date}`.toLowerCase().includes(searchQuery));
+    const sav = (extrasData.saved || []).filter(s => !searchQuery || `${s.item} ${s.notes} ${s.date}`.toLowerCase().includes(searchQuery));
+    const recSum = rec.reduce((s, x) => s + (Number(x.amount) || 0), 0);
+    const savSum = sav.reduce((s, x) => s + (Number(x.amount) || 0), 0);
+
+    document.getElementById('extrasKpiGrid').innerHTML = `
+      <div class="kpi-card"><div class="text-muted small fw-semibold">Total Received Spends</div><div class="kpi-value text-info mt-1">${fmtINR(recSum)}</div><div class="kpi-sub">${rec.length} items spent on you by others</div></div>
+      <div class="kpi-card"><div class="text-muted small fw-semibold">Total Impulse Money Saved</div><div class="kpi-value text-success mt-1">${fmtINR(savSum)}</div><div class="kpi-sub">${sav.length} skipped purchases</div></div>
+    `;
+
+    document.getElementById('receivedList').innerHTML = rec.length ? rec.slice().reverse().map(r => `
+      <div class="vault-card">
+        <div class="d-flex justify-content-between align-items-start gap-2">
+          <div>
+            <div class="fw-bold small">${escapeHtml(r.description || 'Treat / Gift')}</div>
+            <div class="text-muted" style="font-size:0.72rem;">By <b>${escapeHtml(r.person)}</b> · ${escapeHtml(r.date)}</div>
+            ${r.notes ? `<div class="text-muted small mt-1">${escapeHtml(r.notes)}</div>` : ''}
+          </div>
+          <div class="text-end">
+            <div class="fw-bold font-mono text-info">${fmtINR(r.amount)}</div>
+            <div class="d-flex gap-1 mt-1 justify-content-end">
+              <button class="btn-card-act" onclick="openReceivedModal(${r.rowIndex})"><i class="bi bi-pencil-square"></i></button>
+              <button class="btn-card-act danger" onclick="deleteReceivedAction(${r.rowIndex})"><i class="bi bi-trash"></i></button>
+            </div>
+          </div>
+        </div>
+      </div>
+    `).join('') : '<div class="vault-card text-muted small">No received spends logged.</div>';
+
+    document.getElementById('savedList').innerHTML = sav.length ? sav.slice().reverse().map(s => `
+      <div class="vault-card">
+        <div class="d-flex justify-content-between align-items-start gap-2">
+          <div>
+            <div class="fw-bold small">${escapeHtml(s.item)}</div>
+            <div class="text-muted" style="font-size:0.72rem;">${escapeHtml(s.date)}</div>
+            ${s.notes ? `<div class="text-muted small mt-1">${escapeHtml(s.notes)}</div>` : ''}
+          </div>
+          <div class="text-end">
+            <div class="fw-bold font-mono text-success">${fmtINR(s.amount)}</div>
+            <div class="d-flex gap-1 mt-1 justify-content-end">
+              <button class="btn-card-act" onclick="openSavedModal(${s.rowIndex})"><i class="bi bi-pencil-square"></i></button>
+              <button class="btn-card-act danger" onclick="deleteSavedAction(${s.rowIndex})"><i class="bi bi-trash"></i></button>
+            </div>
+          </div>
+        </div>
+      </div>
+    `).join('') : '<div class="vault-card text-muted small">No skipped impulse purchases logged yet.</div>';
+  }
+
+  function openReceivedModal(rowIndex = null) {
+    const r = rowIndex ? (extrasData.received || []).find(x => x.rowIndex === rowIndex) : null;
+    document.getElementById('recEditRow').value = r ? r.rowIndex : '';
+    document.getElementById('recDate').value = r ? r.date : todayISO();
+    document.getElementById('recAmount').value = r ? r.amount : '';
+    document.getElementById('recPerson').value = r ? r.person : '';
+    document.getElementById('recDesc').value = r ? r.description : '';
+    document.getElementById('recNotes').value = r ? r.notes : '';
+    receivedModal.show();
+  }
+  function saveReceivedAction() {
+    const rowIndex = Number(document.getElementById('recEditRow').value || 0);
+    const entry = {
+      rowIndex: rowIndex || undefined,
+      date: document.getElementById('recDate').value || todayISO(),
+      amount: Number(document.getElementById('recAmount').value) || 0,
+      person: document.getElementById('recPerson').value.trim(),
+      description: document.getElementById('recDesc').value.trim(),
+      notes: document.getElementById('recNotes').value.trim()
+    };
+    if (!IS_GAS) {
+      if (rowIndex) { const idx = extrasData.received.findIndex(x => x.rowIndex === rowIndex); if (idx >= 0) extrasData.received[idx] = { ...entry, rowIndex }; }
+      else extrasData.received.push({ ...entry, rowIndex: Date.now() });
+      receivedModal.hide(); renderAllViews(); showToast('Saved!'); return;
+    }
+    const btn = document.getElementById('saveRecBtn'); btn.disabled = true; btn.innerText = 'Saving...';
+    google.script.run.withSuccessHandler(() => { btn.disabled = false; btn.innerText = 'Save Received Entry'; receivedModal.hide(); showToast('Saved!'); syncAllData(true); })
+      .withFailureHandler(e => { btn.disabled = false; btn.innerText = 'Save Received Entry'; showToast(e.message, 'bi-x-circle', true); }).saveReceivedSpend(activeKey, entry);
+  }
+  function deleteReceivedAction(rowIndex) {
+    if (!confirm('Delete this entry?')) return;
+    if (!IS_GAS) { extrasData.received = extrasData.received.filter(x => x.rowIndex !== rowIndex); renderAllViews(); return; }
+    google.script.run.withSuccessHandler(() => { showToast('Deleted'); syncAllData(true); }).deleteReceivedSpend(activeKey, rowIndex);
+  }
+
+  function openSavedModal(rowIndex = null) {
+    const s = rowIndex ? (extrasData.saved || []).find(x => x.rowIndex === rowIndex) : null;
+    document.getElementById('savEditRow').value = s ? s.rowIndex : '';
+    document.getElementById('savDate').value = s ? s.date : todayISO();
+    document.getElementById('savAmount').value = s ? s.amount : '';
+    document.getElementById('savItem').value = s ? s.item : '';
+    document.getElementById('savNotes').value = s ? s.notes : '';
+    savedModal.show();
+  }
+  function saveSavedAction() {
+    const rowIndex = Number(document.getElementById('savEditRow').value || 0);
+    const entry = {
+      rowIndex: rowIndex || undefined,
+      date: document.getElementById('savDate').value || todayISO(),
+      amount: Number(document.getElementById('savAmount').value) || 0,
+      item: document.getElementById('savItem').value.trim(),
+      notes: document.getElementById('savNotes').value.trim()
+    };
+    if (!IS_GAS) {
+      if (rowIndex) { const idx = extrasData.saved.findIndex(x => x.rowIndex === rowIndex); if (idx >= 0) extrasData.saved[idx] = { ...entry, rowIndex }; }
+      else extrasData.saved.push({ ...entry, rowIndex: Date.now() });
+      savedModal.hide(); renderAllViews(); showToast('Saved!'); return;
+    }
+    const btn = document.getElementById('saveSavBtn'); btn.disabled = true; btn.innerText = 'Saving...';
+    google.script.run.withSuccessHandler(() => { btn.disabled = false; btn.innerText = 'Save Entry'; savedModal.hide(); showToast('Saved!'); syncAllData(true); })
+      .withFailureHandler(e => { btn.disabled = false; btn.innerText = 'Save Entry'; showToast(e.message, 'bi-x-circle', true); }).saveSavedEntry(activeKey, entry);
+  }
+  function deleteSavedAction(rowIndex) {
+    if (!confirm('Delete this saved entry?')) return;
+    if (!IS_GAS) { extrasData.saved = extrasData.saved.filter(x => x.rowIndex !== rowIndex); renderAllViews(); return; }
+    google.script.run.withSuccessHandler(() => { showToast('Deleted'); syncAllData(true); }).deleteSavedEntry(activeKey, rowIndex);
+  }
+
+  // ================= COMMAND PALETTE & CSV EXPORT =================
+  function openCommandPalette() { commandPaletteModal.show(); }
+  function renderCommandResults(q) {
+    const query = (q || '').trim().toLowerCase();
+    const pool = [];
+    (dashData.expenses || []).forEach(e => pool.push({ type: 'Expense', title: e.description || e.category, sub: `${e.date} · ${fmtINR(e.expenseAmount)} · ${e.expenseFor}`, go: () => { commandPaletteModal.hide(); navigateTab('expenses'); openExpenseModal(e.rowIndex); } }));
+    iciciRows.forEach(r => pool.push({ type: 'ICICI', title: r.purpose, sub: `${r.date} · ${fmtINR(r.amount)} · ${r.mode}`, go: () => { commandPaletteModal.hide(); navigateTab('icici'); } }));
+    habitRows.forEach(h => pool.push({ type: 'Habit', title: `Habit ${h.date}`, sub: `Read: ${h.read || '-'} · Happy: ${h.happy || '-'} · ${h.feeling || ''}`, go: () => { commandPaletteModal.hide(); navigateTab('habits'); loadHabitFormForDate(h.date); } }));
+    (extrasData.received || []).forEach(r => pool.push({ type: 'Received', title: r.description || r.person, sub: `${r.date} · ${fmtINR(r.amount)} by ${r.person}`, go: () => { commandPaletteModal.hide(); navigateTab('extras'); } }));
+    (extrasData.saved || []).forEach(s => pool.push({ type: 'Saved', title: s.item, sub: `${s.date} · ${fmtINR(s.amount)} saved`, go: () => { commandPaletteModal.hide(); navigateTab('extras'); } }));
+
+    const matches = pool.filter(x => !query || `${x.type} ${x.title} ${x.sub}`.toLowerCase().includes(query)).slice(0, 20);
+    const out = document.getElementById('cmdPaletteResults');
+    if (!matches.length) { out.innerHTML = '<div class="p-4 text-center text-muted small">No matches found.</div>'; return; }
+    out.innerHTML = '';
+    matches.forEach(m => {
+      const div = document.createElement('div');
+      div.className = 'd-flex align-items-center justify-content-between px-3 py-2 border-bottom';
+      div.style.cssText = 'cursor:pointer; border-color:var(--border) !important;';
+      div.onclick = m.go;
+      div.innerHTML = `<div class="min-w-0"><div class="fw-semibold small text-truncate">${escapeHtml(m.title)}</div><div class="text-muted text-truncate" style="font-size:0.72rem;">${escapeHtml(m.sub)}</div></div><span class="badge-tag flex-shrink-0 ms-2">${escapeHtml(m.type)}</span>`;
+      out.appendChild(div);
+    });
+  }
+
+  function exportCurrentCSV() {
+    let rows = [];
+    if (currentTab === 'icici') rows = iciciRows;
+    else if (currentTab === 'habits') rows = habitRows;
+    else if (currentTab === 'extras') rows = (extrasData.received || []).concat(extrasData.saved || []);
+    else rows = dashData.expenses || [];
+    if (!rows.length) { showToast('Nothing to export', 'bi-info-circle'); return; }
+    const keys = Object.keys(rows[0]);
+    const csv = [keys.join(','), ...rows.map(r => keys.map(k => `"${String(r[k] == null ? '' : r[k]).replace(/"/g, '""')}"`).join(','))].join('\n');
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8;' }));
+    a.download = `pocketbook_${currentTab}_${todayISO()}.csv`;
+    a.click();
+    showToast('CSV exported!');
+  }
+
+  function copyText(text, btn) {
+    navigator.clipboard.writeText(text).then(() => {
+      if (btn) { const orig = btn.innerHTML; btn.innerHTML = '<i class="bi bi-check2"></i> Copied'; setTimeout(() => btn.innerHTML = orig, 1300); }
+      showToast('Copied!');
+    });
+  }
+
+  // Ambient constellation canvas + scroll progress
+  function initBackgroundFX() {
+    const bar = document.getElementById('scrollProgressBar');
+    const canvas = document.getElementById('bgScrollCanvas');
+    const ctx = canvas.getContext('2d');
+    let w = 0, h = 0;
+    const pts = Array.from({ length: 34 }, () => ({
+      x: Math.random(), y: Math.random(),
+      vx: (Math.random() - 0.5) * 0.0003, vy: (Math.random() - 0.5) * 0.0003,
+      r: 1.2 + Math.random() * 1.8
+    }));
+    const resize = () => { w = canvas.width = window.innerWidth; h = canvas.height = window.innerHeight; };
+    resize();
+    window.addEventListener('resize', resize);
+    window.addEventListener('scroll', () => {
+      const maxS = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+      bar.style.width = Math.min(100, (window.scrollY / maxS) * 100) + '%';
+    }, { passive: true });
+    function frame() {
+      ctx.clearRect(0, 0, w, h);
+      const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+      ctx.fillStyle = isDark ? 'rgba(52, 211, 153, 0.35)' : 'rgba(16, 185, 129, 0.25)';
+      ctx.strokeStyle = isDark ? 'rgba(99, 102, 241, 0.14)' : 'rgba(99, 102, 241, 0.09)';
+      const sy = (window.scrollY || 0) * 0.12;
+      for (let i = 0; i < pts.length; i++) {
+        const p = pts[i];
+        p.x = (p.x + p.vx + 1) % 1;
+        p.y = (p.y + p.vy + 1) % 1;
+        const px = p.x * w, py = ((p.y * h - sy) % h + h) % h;
+        ctx.beginPath(); ctx.arc(px, py, p.r, 0, Math.PI * 2); ctx.fill();
+        for (let j = i + 1; j < pts.length; j++) {
+          const q = pts[j];
+          const qx = q.x * w, qy = ((q.y * h - sy) % h + h) % h;
+          const dist = Math.hypot(px - qx, py - qy);
+          if (dist < 130) { ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(qx, qy); ctx.stroke(); }
+        }
+      }
+      requestAnimationFrame(frame);
+    }
+    requestAnimationFrame(frame);
+  }
+</script>
+</body>
+</html>
