@@ -1491,6 +1491,13 @@
     if (!IS_GAS) return;
     const tok = sessionStorage.getItem(SESSION_STORAGE_KEY);
     if (!tok || !tok.startsWith('pkb_')) return;
+    const lastTs = Number(sessionStorage.getItem('pocketbook_last_activity') || 0);
+    if (lastTs && Date.now() - lastTs >= IDLE_TIMEOUT_MS) {
+      sessionStorage.removeItem(SESSION_STORAGE_KEY);
+      sessionStorage.removeItem('pocketbook_last_activity');
+      google.script.run.withFailureHandler(() => {}).revokeSessionToken(tok);
+      return;
+    }
     const btn = document.getElementById('unlockBtn');
     const orig = btn.innerHTML;
     btn.disabled = true; btn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Restoring session...';
@@ -1501,20 +1508,54 @@
         onVaultUnlocked();
       } else {
         sessionStorage.removeItem(SESSION_STORAGE_KEY);
+        sessionStorage.removeItem('pocketbook_last_activity');
       }
     }).withFailureHandler(() => { btn.disabled = false; btn.innerHTML = orig; }).verifySessionToken(tok);
   }
 
+  const IDLE_TIMEOUT_MS = 5 * 60 * 1000;
+  let lastActivityAt = Date.now();
+
+  function triggerIdleAutoLock() {
+    if (!activeKey || document.getElementById('mainVaultApp').style.display === 'none') return;
+    document.querySelectorAll('.modal.show').forEach(m => {
+      try { const inst = bootstrap.Modal.getInstance(m); if (inst) inst.hide(); } catch (e) {}
+    });
+    lockVault();
+    showToast('Pocketbook auto-locked after 5 min idle', 'bi-shield-lock');
+  }
+
+  function resetIdleAutoLock() {
+    lastActivityAt = Date.now();
+    if (activeKey) sessionStorage.setItem('pocketbook_last_activity', String(lastActivityAt));
+    if (idleLockTimer) clearTimeout(idleLockTimer);
+    if (activeKey && document.getElementById('mainVaultApp').style.display !== 'none') {
+      idleLockTimer = setTimeout(() => {
+        if (Date.now() - lastActivityAt >= IDLE_TIMEOUT_MS) triggerIdleAutoLock();
+      }, IDLE_TIMEOUT_MS);
+    }
+  }
+
   function initIdleAutoLock() {
-    const reset = () => {
-      if (idleLockTimer) clearTimeout(idleLockTimer);
-      if (activeKey && document.getElementById('mainVaultApp').style.display !== 'none') {
-        idleLockTimer = setTimeout(() => {
-          if (activeKey) { lockVault(); showToast('Pocketbook auto-locked after 20 min idle', 'bi-shield-lock'); }
-        }, 20 * 60 * 1000);
+    ['mousemove', 'keydown', 'touchstart', 'click', 'scroll'].forEach(ev => {
+      document.addEventListener(ev, () => {
+        if (activeKey && Date.now() - lastActivityAt >= IDLE_TIMEOUT_MS) {
+          triggerIdleAutoLock();
+          return;
+        }
+        resetIdleAutoLock();
+      }, { passive: true });
+    });
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible' && activeKey && Date.now() - lastActivityAt >= IDLE_TIMEOUT_MS) {
+        triggerIdleAutoLock();
       }
-    };
-    ['mousemove', 'keydown', 'touchstart', 'click'].forEach(ev => document.addEventListener(ev, reset, { passive: true }));
+    });
+    setInterval(() => {
+      if (activeKey && document.getElementById('mainVaultApp').style.display !== 'none' && Date.now() - lastActivityAt >= IDLE_TIMEOUT_MS) {
+        triggerIdleAutoLock();
+      }
+    }, 15000);
   }
 
   function enterDemoMode() {
@@ -1561,6 +1602,7 @@
     document.getElementById('lockScreen').style.display = 'none';
     document.getElementById('mainVaultApp').style.display = 'flex';
     updateBiometricEnrollBanner();
+    resetIdleAutoLock();
     syncAllData(true);
     navigateTab('overview');
   }
@@ -1571,6 +1613,7 @@
       google.script.run.withFailureHandler(() => {}).revokeSessionToken(tok);
     }
     sessionStorage.removeItem(SESSION_STORAGE_KEY);
+    sessionStorage.removeItem('pocketbook_last_activity');
     if (idleLockTimer) { clearTimeout(idleLockTimer); idleLockTimer = null; }
     activeKey = '';
     IS_GAS = HAS_NATIVE_GAS || Boolean(GAS_API_URL);
